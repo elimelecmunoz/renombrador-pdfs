@@ -1,6 +1,6 @@
 # Renombrador de PDFs Académicos
 
-Una extensión para Chrome y Firefox que renombra automáticamente los PDFs descargados desde sitios académicos, utilizando metadatos como autor, título, año y revista.
+Una extensión para Firefox que renombra automáticamente los PDFs descargados desde sitios académicos, utilizando metadatos como autor, título, año y revista, obtenidos de la propia página y de APIs académicas abiertas (CrossRef, Semantic Scholar, OpenAlex), con apoyo opcional de IA.
 
 ## Descripción
 
@@ -19,18 +19,14 @@ Talukder_Developing-composite-indicators_2020_Resources.pdf
 ## Características
 
 - 📌 Renombrado automático de PDFs académicos
-- 🔍 Extracción inteligente de metadatos (autor, título, año, revista)
+- 🔍 Extracción inteligente de metadatos (autor, título, año, revista) desde la página de origen
+- 🌐 Resolución de metadatos vía DOI en APIs académicas abiertas: CrossRef, Semantic Scholar y OpenAlex
+- 🤖 Extracción asistida por IA opcional (Groq o Claude, con tu propia clave API — nunca incluida en el código)
 - ⚙️ Formato personalizable para el nombre de archivo
 - 🔔 Notificaciones de archivos renombrados
-- 🧩 Compatible con múltiples navegadores (Chrome, Firefox, Edge)
+- 📖 Página de ayuda bilingüe (español/inglés) integrada
 
 ## Instalación
-
-### Chrome
-1. Descarga el código o clona este repositorio
-2. Abre `chrome://extensions/` en tu navegador
-3. Activa el "Modo desarrollador" (esquina superior derecha)
-4. Haz clic en "Cargar descomprimida" y selecciona la carpeta del proyecto
 
 ### Firefox
 1. Descarga el código o clona este repositorio
@@ -60,9 +56,10 @@ Puedes personalizar el comportamiento de la extensión accediendo a sus opciones
 ## Compatibilidad
 
 Esta extensión es compatible con:
-- Google Chrome (versión 88 o superior)
-- Mozilla Firefox (versión 86 o superior)
-- Microsoft Edge (basado en Chromium, versión 88 o superior)
+- Mozilla Firefox (versión 115 o superior)
+
+> **Nota:** esta versión usa Manifest V2, que Chrome y Edge ya no admiten.
+> El soporte para Chrome/Edge requiere la migración a Manifest V3 (pendiente).
 
 ## Limitaciones
 
@@ -88,7 +85,7 @@ Las contribuciones son bienvenidas. Si deseas mejorar esta extensión:
 5. Abre un Pull Request
 
 ## Autor
-[Elimelec Munoz](https://github.com/elimelec-zz)  
+[Elimelec Munoz](https://github.com/elimelecmunoz)  
 Sitio web: [krafficdesign.com](https://www.krafficdesign.com/)
 
 ## Licencia

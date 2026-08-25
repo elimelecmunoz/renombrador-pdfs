@@ -1,0 +1,58 @@
+{
+  "manifest_version": 2,
+  "name": "Renombrador de PDFs Académicos",
+  "version": "3.7",
+  "description": "Renombra automáticamente PDFs usando metadatos de la página, CrossRef, Semantic Scholar, OpenAlex y (opcionalmente) IA.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "author": "Elimelec Munoz",
+  "homepage_url": "https://github.com/elimelecmunoz/renombrador-pdfs",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "pdf-renamer@elimelecmunoz.com",
+      "strict_min_version": "115.0"
+    }
+  },
+  "permissions": [
+    "downloads",
+    "activeTab",
+    "tabs",
+    "storage",
+    "notifications",
+    "<all_urls>",
+    "https://api.crossref.org/*",
+    "https://api.semanticscholar.org/*",
+    "https://api.openalex.org/*",
+    "https://api.anthropic.com/*",
+    "https://api.groq.com/*"
+  ],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["contentScript.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "browser_action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "Renombrador de PDFs Académicos"
+  },
+  "web_accessible_resources": [
+    "icons/*"
+  ]
+}

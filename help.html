@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ayuda / Help — Renombrador de PDFs Académicos</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blue:      #1a73e8;
+      --blue-light:#e8f0fe;
+      --blue-dark: #1557b0;
+      --green:     #1e8a3c;
+      --green-bg:  #e6f4ea;
+      --amber:     #b45309;
+      --amber-bg:  #fef3c7;
+      --surface:   #ffffff;
+      --bg:        #f3f6fb;
+      --border:    #e2e8f0;
+      --text:      #1e293b;
+      --muted:     #64748b;
+      --tag-groq:  #7c3aed;
+      --tag-claude:#0369a1;
+      --radius:    10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      background: var(--blue);
+      color: white;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 12px rgba(26,115,232,.25);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar-icon { font-size: 22px; }
+    .topbar h1  { font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; }
+    .topbar p   { font-size: .78rem; opacity: .8; margin-top: 1px; }
+
+    /* language toggle */
+    .lang-switch {
+      display: flex;
+      background: rgba(255,255,255,.15);
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .lang-btn {
+      padding: 6px 14px;
+      font-size: .82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,.7);
+      font-family: 'DM Sans', sans-serif;
+      transition: all .2s;
+      letter-spacing: .03em;
+    }
+    .lang-btn.active {
+      background: rgba(255,255,255,.25);
+      color: #fff;
+    }
+
+    /* ── LAYOUT ── */
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 32px 20px 60px;
+    }
+
+    /* ── SECTIONS ── */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 28px 32px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.04);
+    }
+
+    .section-label {
+      font-size: .68rem;
+      font-weight: 600;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 10px;
+      letter-spacing: -.01em;
+    }
+
+    p { color: #374151; margin-bottom: 10px; }
+    p:last-child { margin-bottom: 0; }
+
+    /* ── HOW IT WORKS ── */
+    .pipeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin: 18px 0 4px;
+    }
+    .pipe-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 12px 0;
+      position: relative;
+    }
+    .pipe-step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 17px;
+      top: 42px;
+      bottom: -2px;
+      width: 2px;
+      background: var(--border);
+    }
+    .pipe-num {
+      width: 34px; height: 34px;
+      background: var(--blue-light);
+      color: var(--blue);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .8rem; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .pipe-body strong { display: block; font-size: .9rem; margin-bottom: 2px; }
+    .pipe-body span   { font-size: .83rem; color: var(--muted); }
+
+    /* ── EXAMPLE BOX ── */
+    .example-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 16px 0;
+    }
+    .example-box .label { font-size: .72rem; color: var(--muted); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
+    .example-box code {
+      font-family: 'DM Mono', monospace;
+      font-size: .82rem;
+      color: var(--blue-dark);
+      word-break: break-all;
+    }
+    .example-box .arrow { color: var(--muted); margin: 6px 0; font-size: .85rem; }
+
+    /* ── RECOMMENDATION BANNER ── */
+    .rec-banner {
+      background: linear-gradient(135deg, #faf5ff 0%, #ede9fe 100%);
+      border: 1px solid #c4b5fd;
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    .rec-icon { font-size: 28px; flex-shrink: 0; margin-top: 2px; }
+    .rec-body h3 { font-size: 1rem; font-weight: 600; color: #5b21b6; margin-bottom: 5px; }
+    .rec-body p  { font-size: .87rem; color: #4c1d95; margin: 0; }
+    .rec-body strong { color: #5b21b6; }
+
+    /* ── PROVIDER TABS ── */
+    .provider-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .prov-tab {
+      flex: 1;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      cursor: pointer;
+      background: var(--surface);
+      text-align: left;
+      transition: all .2s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .prov-tab:hover { border-color: #a5b4fc; background: #f5f3ff; }
+    .prov-tab.active-groq  { border-color: var(--tag-groq);  background: #faf5ff; }
+    .prov-tab.active-claude{ border-color: var(--tag-claude); background: #eff6ff; }
+
+    .prov-tab .tab-name {
+      font-size: .95rem; font-weight: 600; display: flex; align-items: center; gap: 7px; margin-bottom: 3px;
+    }
+    .badge {
+      font-size: .65rem; font-weight: 700; padding: 2px 7px;
+      border-radius: 20px; letter-spacing: .04em; text-transform: uppercase;
+    }
+    .badge-free   { background: #d1fae5; color: #065f46; }
+    .badge-paid   { background: #fef3c7; color: #92400e; }
+    .badge-rec    { background: #ede9fe; color: #5b21b6; }
+    .prov-tab .tab-desc { font-size: .78rem; color: var(--muted); }
+
+    /* ── STEPS ── */
+    .steps-panel { display: none; }
+    .steps-panel.visible { display: block; }
+
+    .steps-header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 14px 20px;
+      border-radius: 8px 8px 0 0;
+      margin-bottom: 0;
+    }
+    .steps-header.groq  { background: #f3e8ff; border: 1px solid #c4b5fd; border-bottom: none; }
+    .steps-header.claude{ background: #dbeafe; border: 1px solid #93c5fd; border-bottom: none; }
+    .steps-header h3 { font-size: .95rem; font-weight: 600; }
+    .steps-header.groq  h3 { color: #5b21b6; }
+    .steps-header.claude h3 { color: #1d4ed8; }
+
+    .steps-list {
+      border: 1px solid var(--border);
+      border-radius: 0 0 8px 8px;
+      overflow: hidden;
+    }
+    .steps-header.groq   + .steps-list { border-color: #c4b5fd; }
+    .steps-header.claude + .steps-list { border-color: #93c5fd; }
+
+    .step-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .step-row:last-child { border-bottom: none; }
+    .step-n {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      font-size: .78rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .groq  .step-n { background: #ede9fe; color: #5b21b6; }
+    .claude .step-n { background: #dbeafe; color: #1d4ed8; }
+
+    .step-content strong { display: block; font-size: .88rem; margin-bottom: 2px; }
+    .step-content span   { font-size: .82rem; color: var(--muted); }
+    .step-content a      { color: var(--blue); text-decoration: none; }
+    .step-content a:hover{ text-decoration: underline; }
+
+    .step-content code {
+      background: #f1f5f9;
+      font-family: 'DM Mono', monospace;
+      font-size: .78rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #374151;
+    }
+
+    .key-note {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 7px;
+      font-size: .82rem;
+      display: flex; gap: 8px; align-items: flex-start;
+    }
+    .key-note.groq   { background: #faf5ff; border: 1px solid #ddd6fe; color: #5b21b6; }
+    .key-note.claude { background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; }
+    .key-note-icon { flex-shrink: 0; margin-top: 1px; }
+
+    /* ── FAQ ── */
+    .faq-item { border-bottom: 1px solid var(--border); }
+    .faq-item:last-child { border-bottom: none; }
+    .faq-q {
+      padding: 14px 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-weight: 500;
+      font-size: .9rem;
+      color: var(--text);
+      user-select: none;
+    }
+    .faq-q:hover { color: var(--blue); }
+    .faq-chevron { font-size: .75rem; color: var(--muted); transition: transform .2s; flex-shrink: 0; }
+    .faq-item.open .faq-chevron { transform: rotate(90deg); }
+    .faq-a {
+      display: none;
+      padding: 0 0 14px;
+      font-size: .87rem;
+      color: #475569;
+      line-height: 1.65;
+    }
+    .faq-item.open .faq-a { display: block; }
+
+    /* ── COMPAT TABLE ── */
+    .compat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .compat-col h4 {
+      font-size: .78rem; font-weight: 700; letter-spacing: .06em;
+      text-transform: uppercase; margin-bottom: 8px; padding-bottom: 6px;
+      border-bottom: 2px solid var(--border);
+    }
+    .compat-col.ok   h4 { color: var(--green);  border-color: #86efac; }
+    .compat-col.part h4 { color: var(--amber);  border-color: #fcd34d; }
+    .compat-site {
+      font-size: .82rem; padding: 4px 0; color: #374151;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .compat-site::before { content: ''; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .compat-col.ok   .compat-site::before { background: #4ade80; }
+    .compat-col.part .compat-site::before { background: #fbbf24; }
+
+    /* ── FORMAT TABLE ── */
+    .format-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .85rem; }
+    .format-table th {
+      text-align: left; padding: 8px 12px;
+      background: #f8fafc; border: 1px solid var(--border);
+      font-weight: 600; color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em;
+    }
+    .format-table td {
+      padding: 10px 12px; border: 1px solid var(--border); vertical-align: top;
+    }
+    .format-table code {
+      font-family: 'DM Mono', monospace; font-size: .82rem;
+      background: var(--blue-light); color: var(--blue-dark);
+      padding: 2px 6px; border-radius: 4px;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 24px;
+      color: var(--muted);
+      font-size: .8rem;
+    }
+    footer a { color: var(--blue); text-decoration: none; }
+
+    /* ── I18N ── */
+    [data-lang] { display: none; }
+    body.lang-es [data-lang="es"] { display: block; }
+    body.lang-en [data-lang="en"] { display: block; }
+    body.lang-es [data-lang="es"].inline { display: inline; }
+    body.lang-en [data-lang="en"].inline { display: inline; }
+    /* inline elements */
+    body.lang-es span[data-lang="en"], body.lang-en span[data-lang="es"] { display: none; }
+    body.lang-es span[data-lang="es"], body.lang-en span[data-lang="en"] { display: inline; }
+
+    @media (max-width: 600px) {
+      .container { padding: 20px 14px 48px; }
+      .card { padding: 20px 18px; }
+      .provider-tabs { flex-direction: column; }
+      .compat-grid { grid-template-columns: 1fr; }
+      .topbar { padding: 14px 18px; }
+    }
+  </style>
+</head>
+<body class="lang-es">
+
+<!-- ══════════ TOP BAR ══════════ -->
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="topbar-icon">📄</span>
+    <div>
+      <h1>
+        <span data-lang="es">Renombrador de PDFs Académicos</span>
+        <span data-lang="en">Academic PDF Renamer</span>
+      </h1>
+      <p>
+        <span data-lang="es">Guía de uso e instrucciones de configuración</span>
+        <span data-lang="en">User guide and setup instructions</span>
+      </p>
+    </div>
+  </div>
+  <div class="lang-switch">
+    <button class="lang-btn active" id="lang-btn-es">ES</button>
+    <button class="lang-btn"        id="lang-btn-en">EN</button>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ══════════ WHAT IS THIS ══════════ -->
+  <div class="card">
+    <div class="section-label">
+      <span data-lang="es">¿Qué hace esta extensión?</span>
+      <span data-lang="en">What does this extension do?</span>
+    </div>
+    <h2>
+      <span data-lang="es">Nombres inteligentes para tus artículos</span>
+      <span data-lang="en">Smart names for your research papers</span>
+    </h2>
+
+    <div data-lang="es">
+      <p>
+        Cuando descargas un artículo académico, los navegadores suelen guardar un archivo con un nombre imposible de leer, como
+        <code style="font-family:monospace;font-size:.82rem;background:#f1f5f9;padding:2px 6px;border-radius:4px;">1-s2.0-S0304380026000906-main.pdf</code>.
+        Esta extensión lo intercepta y lo renombra automáticamente antes de guardarse, usando los metadatos reales del artículo.
+      </p>
+    </div>
+    <div data-lang="en">
+      <p>
+        When you download an academic paper, browsers typically save it with an unreadable filename like
+        <code style="font-family:monospace;font-size:.82rem;background:#f1f5f9;padding:2px 6px;border-radius:4px;">1-s2.0-S0304380026000906-main.pdf</code>.
+        This extension intercepts the download and renames it automatically before saving, using the paper's actual metadata.
+      </p>
+    </div>
+
+    <div class="example-box">
+      <div class="label">
+        <span data-lang="es">Ejemplo</span>
+        <span data-lang="en">Example</span>
+      </div>
+      <code>1-s2.0-S0304380026000906-main.pdf</code>
+      <div class="arrow">↓</div>
+      <code>Dang_soil-water-conservation_2025_International-Soil.pdf</code>
+    </div>
+
+    <div class="pipeline">
+      <div class="pipe-step">
+        <div class="pipe-num">1</div>
+        <div class="pipe-body">
+          <strong><span data-lang="es">Detecta la descarga</span><span data-lang="en">Detects the download</span></strong>
+          <span><span data-lang="es">El plugin intercepta cualquier PDF que descargues desde una página académica.</span><span data-lang="en">The plugin intercepts any PDF you download from an academic page.</span></span>
+        </div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-num">2</div>
+        <div class="pipe-body">
+          <strong><span data-lang="es">Extrae metadatos de la página</span><span data-lang="en">Extracts metadata from the page</span></strong>
+          <span><span data-lang="es">Lee título, autor, año y revista desde los meta tags del sitio (citation_*, JSON-LD, OJS, etc.).</span><span data-lang="en">Reads title, author, year and journal from the site's meta tags (citation_*, JSON-LD, OJS, etc.).</span></span>
+        </div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-num">3</div>
+        <div class="pipe-body">
+          <strong><span data-lang="es">Consulta APIs académicas gratuitas</span><span data-lang="en">Queries free academic APIs</span></strong>
+          <span><span data-lang="es">Si encuentra un DOI, lo resuelve con CrossRef, Semantic Scholar u OpenAlex para obtener metadatos completos.</span><span data-lang="en">If a DOI is found, it resolves it via CrossRef, Semantic Scholar or OpenAlex for complete metadata.</span></span>
+        </div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-num">4</div>
+        <div class="pipe-body">
+          <strong><span data-lang="es">Analiza el contenido del PDF</span><span data-lang="en">Analyzes the PDF content</span></strong>
+          <span><span data-lang="es">Como último recurso, descarga los primeros 80 KB del PDF y extrae texto, DOI embebido y metadatos internos.</span><span data-lang="en">As a last resort, downloads the first 80 KB of the PDF and extracts text, embedded DOI and internal metadata.</span></span>
+        </div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-num">5</div>
+        <div class="pipe-body">
+          <strong><span data-lang="es">IA como salvavidas (opcional)</span><span data-lang="en">AI as a lifesaver (optional)</span></strong>
+          <span><span data-lang="es">Si todo lo anterior falla, usa Groq o Claude para leer el texto del PDF e identificar los campos bibliográficos.</span><span data-lang="en">If everything else fails, it uses Groq or Claude to read the PDF text and identify bibliographic fields.</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ AI RECOMMENDATION ══════════ -->
+  <div class="rec-banner">
+    <div class="rec-icon">⚡</div>
+    <div class="rec-body">
+      <h3>
+        <span data-lang="es">Recomendación: activa la asistencia por IA</span>
+        <span data-lang="en">Recommendation: enable AI assistance</span>
+      </h3>
+      <p data-lang="es">
+        La extensión funciona muy bien sin IA para artículos con DOI en journals conocidos.
+        Pero para <strong>revistas latinoamericanas, repositorios, PDFs directos o páginas sin metadatos estándar</strong>,
+        tener Groq activado mejora drásticamente el renombrado.
+        <strong>Groq es gratuito</strong> (~14,400 solicitudes/día) y solo requiere crear una cuenta.
+      </p>
+      <p data-lang="en">
+        The extension works great without AI for articles with DOIs in well-known journals.
+        But for <strong>Latin American journals, repositories, direct PDFs or pages without standard metadata</strong>,
+        having Groq enabled dramatically improves renaming.
+        <strong>Groq is free</strong> (~14,400 requests/day) and only requires creating an account.
+      </p>
+    </div>
+  </div>
+
+  <!-- ══════════ AI SETUP ══════════ -->
+  <div class="card">
+    <div class="section-label">
+      <span data-lang="es">Configuración de IA</span>
+      <span data-lang="en">AI Setup</span>
+    </div>
+    <h2>
+      <span data-lang="es">Cómo registrarte y obtener tu API Key</span>
+      <span data-lang="en">How to register and get your API Key</span>
+    </h2>
+    <p style="margin-bottom:18px;">
+      <span data-lang="es">Selecciona el proveedor para ver el proceso paso a paso:</span>
+      <span data-lang="en">Select a provider to see the step-by-step process:</span>
+    </p>
+
+    <!-- Provider selector tabs -->
+    <div class="provider-tabs">
+      <button class="prov-tab active-groq" id="tab-groq">
+        <div class="tab-name">
+          🟣 Groq
+          <span class="badge badge-free">
+            <span data-lang="es">Gratis</span><span data-lang="en">Free</span>
+          </span>
+          <span class="badge badge-rec">
+            <span data-lang="es">Recomendado</span><span data-lang="en">Recommended</span>
+          </span>
+        </div>
+        <div class="tab-desc">
+          <span data-lang="es">Llama 3.3 · 14,400 req/día · muy rápido</span>
+          <span data-lang="en">Llama 3.3 · 14,400 req/day · very fast</span>
+        </div>
+      </button>
+      <button class="prov-tab" id="tab-claude">
+        <div class="tab-name">
+          🔵 Claude Haiku
+          <span class="badge badge-paid">~$0.001/PDF</span>
+        </div>
+        <div class="tab-desc">
+          <span data-lang="es">Anthropic · mejor calidad · muy económico</span>
+          <span data-lang="en">Anthropic · best quality · very affordable</span>
+        </div>
+      </button>
+    </div>
+
+    <!-- ── GROQ STEPS ── -->
+    <div class="steps-panel visible" id="panel-groq">
+      <div class="steps-header groq">
+        <span style="font-size:1.1rem;">🟣</span>
+        <h3>
+          <span data-lang="es">Registro en Groq — paso a paso</span>
+          <span data-lang="en">Groq Registration — step by step</span>
+        </h3>
+      </div>
+      <div class="steps-list groq">
+        <div class="step-row">
+          <div class="step-n">1</div>
+          <div class="step-content">
+            <strong>
+              <span data-lang="es">Ve a la página de Groq</span>
+              <span data-lang="en">Go to Groq's website</span>
+            </strong>
+            <span>
+              <span data-lang="es">Abre <a href="https://console.groq.com" target="_blank">console.groq.com</a> en tu navegador.</span>
+              <span data-lang="en">Open <a href="https://console.groq.com" target="_blank">console.groq.com</a> in your browser.</span>
+            </span>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-n">2</div>
+          <div class="step-content">
+            <strong>
+              <span data-lang="es">Crea tu cuenta gratuita</span>
+              <span data-lang="en">Create your free account</span>
+            </strong>
+            <span>
+              <span data-lang="es">Haz clic en <strong>"Sign Up"</strong>. Puedes usar tu cuenta de Google o GitHub para registrarte más rápido. No se requiere tarjeta de crédito.</span>
+              <span data-lang="en">Click <strong>"Sign Up"</strong>. You can use your Google or GitHub account for faster registration. No credit card required.</span>
+            </span>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-n">3</div>
+          <div class="step-content">
+            <strong>
+              <span data-lang="es">Verifica tu correo</span>
+              <span data-lang="en">Verify your email</span>
+            </strong>
+            <span>
+              <span data-lang="es">Si usaste email y contraseña, revisa tu bandeja de entrada y confirma tu cuenta.</span>
+              <span data-lang="en">If you used email and password, check your inbox and confirm your account.</span>
+            </span>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-n">4</div>
+          <div class="step-content">
+            <strong>
+              <span data-lang="es">Ve a API Keys</span>
+              <span data-lang="en">Go to API Keys</span>
+            </strong>
+            <span>
+              <span data-lang="es">Una vez dentro de la consola, haz clic en <strong>"API Keys"</strong> en el menú lateral izquierdo. O ve directo a <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a>.</span>
+              <span data-lang="en">Once inside the console, click <strong>"API Keys"</strong> in the left sidebar. Or go directly to <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a>.</span>
+            </span>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-n">5</div>
+          <div class="step-content">
+            <strong>
+              <span data-lang="es">Crea una nueva API Key</span>
+              <span data-lang="en">Create a new API Key</span>
+            </strong>
+            <span>
+              <span data-lang="es">Haz clic en <strong>"Create API Key"</strong>. Dale un nombre descriptivo (ej: "PDF Renamer"). Copia la clave generada — comienza con <code>gsk_</code>. <strong>Solo se muestra una vez.</strong></span>
+              <span data-lang="en">Click <strong>"Create API Key"</strong>. Give it a descriptive name (e.g. "PDF Renamer"). Copy the generated key — it starts with <code>gsk_</code>. <strong>It's only shown once.</strong></span>
+            </span>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-n">6</div>
+          <div class="step-content">
+            <strong>
+              <span data-lang="es">Pégala en las Opciones del plugin</span>
+              <span data-lang="en">Paste it in the plugin Options</span>
+            </strong>
+            <span>
+              <span data-lang="es">Abre el plugin → haz clic en <strong>Opciones</strong> → activa <strong>"Activar IA"</strong> → selecciona <strong>Groq</strong> → pega la clave en el campo <strong>"Groq API Key"</strong> → guarda.</span>
+              <span data-lang="en">Open the plugin → click <strong>Options</strong> → enable <strong>"Enable AI"</strong> → select <strong>Groq</strong> → paste the key in the <strong>"Groq API Key"</strong> field → save.</span>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="key-note groq">
+        <span class="key-note-icon">🔒</span>
+        <span data-lang="es">Tu API key se guarda localmente en tu navegador con <code>chrome.storage.sync</code>. Nunca se envía a ningún servidor externo que no sea Groq directamente.</span>
+        <span data-lang="en">Your API key is stored locally in your browser via <code>chrome.storage.sync</code>. It is never sent to any server other than Groq directly.</span>
+      </div>
+    </div>
+
+    <!-- ── CLAUDE STEPS ── -->
+    <div class="steps-panel" id="panel-claude">
+      <div class="steps-header claude">
+        <span style="font-size:1.1rem;">🔵</span>
+        <h3>
+          <span data-lang="es">Registro en Anthropic (Claude) — paso a paso</span>
+          <span data-lang="en">Anthropic (Claude) Registration — step by step</span>
+        </h3>
+      </div>
+      <div class="steps-list claude">
+        <div class="step-row">
+          <div class="step-n">1</div>
+          <div class="step-content">
+            <strong>
+              <span data-lang="es">Ve a la consola de Anthropic</span>
+              <span data-lang="en">Go to Anthropic's console</span>
+            </strong>
+            <span>
+              <span data-lang="es">Abre <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> en tu navegador.</span>
+              <span data-lang="en">Open <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> in your browser.</span>
+            </span>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-n">2</div>
+          <div class="step-content">
+            <strong>
+              <span data-lang="es">Crea tu cuenta</span>
+              <span data-lang="en">Create your account</span>
+            </strong>
+            <span>
+              <span data-lang="es">Haz clic en <strong>"Sign Up"</strong> e ingresa tu correo electrónico. Verifica tu cuenta desde el enlace que recibirás.</span>
+              <span data-lang="en">Click <strong>"Sign Up"</strong> and enter your email. Verify your account from the link you'll receive.</span>
+            </span>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-n">3</div>
+          <div class="step-content">
+            <strong>
+              <span data-lang="es">Agrega un método de pago</span>
+              <span data-lang="en">Add a payment method</span>
+            </strong>
+            <span>
+              <span data-lang="es">La API de Claude requiere una tarjeta de crédito. El costo es <strong>~$0.001 por PDF</strong> (un dólar por cada 1,000 PDFs). Ve a <strong>Settings → Billing</strong> y agrega tu tarjeta.</span>
+              <span data-lang="en">Claude's API requires a credit card. The cost is <strong>~$0.001 per PDF</strong> (one dollar per 1,000 PDFs). Go to <strong>Settings → Billing</strong> and add your card.</span>
+            </span>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-n">4</div>
+          <div class="step-content">
+            <strong>
+              <span data-lang="es">Ve a API Keys</span>
+              <span data-lang="en">Go to API Keys</span>
+            </strong>
+            <span>
+              <span data-lang="es">En el menú lateral, haz clic en <strong>"API Keys"</strong> o ve a <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com/settings/keys</a>.</span>
+              <span data-lang="en">In the sidebar, click <strong>"API Keys"</strong> or go to <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com/settings/keys</a>.</span>
+            </span>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-n">5</div>
+          <div class="step-content">
+            <strong>
+              <span data-lang="es">Crea una nueva API Key</span>
+              <span data-lang="en">Create a new API Key</span>
+            </strong>
+            <span>
+              <span data-lang="es">Haz clic en <strong>"Create Key"</strong>. Dale un nombre (ej: "PDF Renamer"). Copia la clave — comienza con <code>sk-ant-</code>. <strong>Solo se muestra una vez.</strong></span>
+              <span data-lang="en">Click <strong>"Create Key"</strong>. Give it a name (e.g. "PDF Renamer"). Copy the key — it starts with <code>sk-ant-</code>. <strong>It's only shown once.</strong></span>
+            </span>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-n">6</div>
+          <div class="step-content">
+            <strong>
+              <span data-lang="es">Pégala en las Opciones del plugin</span>
+              <span data-lang="en">Paste it in the plugin Options</span>
+            </strong>
+            <span>
+              <span data-lang="es">Abre el plugin → haz clic en <strong>Opciones</strong> → activa <strong>"Activar IA"</strong> → selecciona <strong>Claude Haiku</strong> → pega la clave en <strong>"Anthropic API Key"</strong> → guarda.</span>
+              <span data-lang="en">Open the plugin → click <strong>Options</strong> → enable <strong>"Enable AI"</strong> → select <strong>Claude Haiku</strong> → paste the key in <strong>"Anthropic API Key"</strong> → save.</span>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="key-note claude">
+        <span class="key-note-icon">🔒</span>
+        <span data-lang="es">Tu API key se guarda localmente con <code>chrome.storage.sync</code>. Solo se usa cuando la IA es necesaria, no en cada descarga.</span>
+        <span data-lang="en">Your API key is stored locally via <code>chrome.storage.sync</code>. It's only used when AI is needed, not on every download.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ FORMAT CONFIG ══════════ -->
+  <div class="card">
+    <div class="section-label">
+      <span data-lang="es">Personalización</span>
+      <span data-lang="en">Customization</span>
+    </div>
+    <h2>
+      <span data-lang="es">Formato del nombre de archivo</span>
+      <span data-lang="en">Filename format</span>
+    </h2>
+    <p data-lang="es">Puedes personalizar el patrón del nombre desde Opciones usando las siguientes palabras clave:</p>
+    <p data-lang="en">You can customize the filename pattern in Options using these keywords:</p>
+
+    <table class="format-table">
+      <thead>
+        <tr>
+          <th><span data-lang="es">Palabra clave</span><span data-lang="en">Keyword</span></th>
+          <th><span data-lang="es">Se reemplaza con</span><span data-lang="en">Replaced with</span></th>
+          <th><span data-lang="es">Ejemplo</span><span data-lang="en">Example</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>author</code></td>
+          <td><span data-lang="es">Apellido del primer autor</span><span data-lang="en">First author's last name</span></td>
+          <td>Talukder</td>
+        </tr>
+        <tr>
+          <td><code>title</code></td>
+          <td><span data-lang="es">Palabras clave del título</span><span data-lang="en">Key words from the title</span></td>
+          <td>Developing-composite-indicators</td>
+        </tr>
+        <tr>
+          <td><code>year</code></td>
+          <td><span data-lang="es">Año de publicación</span><span data-lang="en">Publication year</span></td>
+          <td>2020</td>
+        </tr>
+        <tr>
+          <td><code>journal</code></td>
+          <td><span data-lang="es">Nombre de la revista</span><span data-lang="en">Journal or venue name</span></td>
+          <td>Resources</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="example-box" style="margin-top:14px;">
+      <div class="label">
+        <span data-lang="es">Patrón predeterminado</span>
+        <span data-lang="en">Default pattern</span>
+      </div>
+      <code>author_title_year_journal</code>
+      <div class="arrow">→</div>
+      <code>Talukder_Developing-composite-indicators_2020_Resources.pdf</code>
+    </div>
+  </div>
+
+  <!-- ══════════ COMPATIBILITY ══════════ -->
+  <div class="card">
+    <div class="section-label">
+      <span data-lang="es">Compatibilidad</span>
+      <span data-lang="en">Compatibility</span>
+    </div>
+    <h2>
+      <span data-lang="es">Sitios y plataformas</span>
+      <span data-lang="en">Sites and platforms</span>
+    </h2>
+    <div class="compat-grid">
+      <div class="compat-col ok">
+        <h4>✅ <span data-lang="es">Funciona</span><span data-lang="en">Works</span></h4>
+        <div class="compat-site">ScienceDirect / Elsevier</div>
+        <div class="compat-site">Nature</div>
+        <div class="compat-site">SpringerLink</div>
+        <div class="compat-site">Wiley Online Library</div>
+        <div class="compat-site">IEEE Xplore</div>
+        <div class="compat-site">ACS Publications</div>
+        <div class="compat-site">Taylor & Francis</div>
+        <div class="compat-site">MDPI / Frontiers</div>
+        <div class="compat-site">PLOS ONE</div>
+        <div class="compat-site">Zenodo</div>
+        <div class="compat-site">arXiv</div>
+        <div class="compat-site">bioRxiv / medRxiv</div>
+        <div class="compat-site">PubMed Central</div>
+        <div class="compat-site">SciELO / Redalyc</div>
+        <div class="compat-site">Revistas OJS</div>
+        <div class="compat-site">HAL Science</div>
+        <div class="compat-site">SSRN / Semantic Scholar</div>
+        <div class="compat-site">Sci-Hub</div>
+        <div class="compat-site">EBSCO (con login)</div>
+      </div>
+      <div class="compat-col part">
+        <h4>🟡 <span data-lang="es">Parcial</span><span data-lang="en">Partial</span></h4>
+        <div class="compat-site">DOAJ</div>
+        <div class="compat-site">JSTOR</div>
+        <div class="compat-site">Google Scholar</div>
+        <div class="compat-site">ResearchGate</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ FAQ ══════════ -->
+  <div class="card">
+    <div class="section-label">FAQ</div>
+    <h2>
+      <span data-lang="es">Preguntas frecuentes</span>
+      <span data-lang="en">Frequently asked questions</span>
+    </h2>
+
+    <div class="faq-item">
+      <div class="faq-q">
+        <span data-lang="es">¿Por qué algunos PDFs no se renombran bien?</span>
+        <span data-lang="en">Why do some PDFs not rename correctly?</span>
+        <span class="faq-chevron">▶</span>
+      </div>
+      <div class="faq-a">
+        <span data-lang="es">El renombrado depende de los metadatos disponibles en la página o en el PDF. Sitios sin DOI, revistas sin meta tags estándar o PDFs escaneados pueden dar resultados incompletos. Activar la IA (Groq) mejora significativamente estos casos.</span>
+        <span data-lang="en">Renaming depends on the metadata available on the page or inside the PDF. Sites without DOIs, journals without standard meta tags, or scanned PDFs may give incomplete results. Enabling AI (Groq) significantly improves these cases.</span>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-q">
+        <span data-lang="es">¿Mis API keys están seguras?</span>
+        <span data-lang="en">Are my API keys safe?</span>
+        <span class="faq-chevron">▶</span>
+      </div>
+      <div class="faq-a">
+        <span data-lang="es">Sí. Las claves se guardan exclusivamente en <code>chrome.storage.sync</code> de tu navegador. El plugin nunca las envía a ningún servidor propio — solo se usan para hacer solicitudes directas a la API del proveedor (Groq o Anthropic) cuando son necesarias.</span>
+        <span data-lang="en">Yes. Keys are stored exclusively in your browser's <code>chrome.storage.sync</code>. The plugin never sends them to any of its own servers — they are only used to make direct requests to the provider's API (Groq or Anthropic) when needed.</span>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-q">
+        <span data-lang="es">¿La IA se usa en cada descarga?</span>
+        <span data-lang="en">Is AI used on every download?</span>
+        <span class="faq-chevron">▶</span>
+      </div>
+      <div class="faq-a">
+        <span data-lang="es">No. La IA es el último recurso. El plugin primero intenta extraer metadatos de la página, luego consulta CrossRef, Semantic Scholar y OpenAlex por DOI, y solo recurre a la IA cuando todos los métodos anteriores fallan. Para la mayoría de artículos con DOI, la IA <strong>nunca se llama</strong>.</span>
+        <span data-lang="en">No. AI is a last resort. The plugin first tries to extract metadata from the page, then queries CrossRef, Semantic Scholar and OpenAlex by DOI, and only uses AI when all previous methods fail. For most articles with a DOI, AI is <strong>never called</strong>.</span>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-q">
+        <span data-lang="es">¿Funciona con Firefox y Edge?</span>
+        <span data-lang="en">Does it work with Firefox and Edge?</span>
+        <span class="faq-chevron">▶</span>
+      </div>
+      <div class="faq-a">
+        <span data-lang="es">Sí. La extensión es compatible con Chrome 88+, Edge 88+ (Chromium) y Firefox 86+. La instalación en Firefox requiere cargarla como complemento temporal desde <code>about:debugging</code>.</span>
+        <span data-lang="en">Yes. The extension is compatible with Chrome 88+, Edge 88+ (Chromium), and Firefox 86+. Firefox installation requires loading it as a temporary add-on from <code>about:debugging</code>.</span>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-q">
+        <span data-lang="es">¿Cómo instalo la extensión en modo desarrollador?</span>
+        <span data-lang="en">How do I install the extension in developer mode?</span>
+        <span class="faq-chevron">▶</span>
+      </div>
+      <div class="faq-a">
+        <span data-lang="es">1. Descarga o clona el repositorio. 2. Abre <code>chrome://extensions/</code>. 3. Activa <strong>"Modo desarrollador"</strong> (esquina superior derecha). 4. Haz clic en <strong>"Cargar descomprimida"</strong> y selecciona la carpeta del proyecto.</span>
+        <span data-lang="en">1. Download or clone the repository. 2. Open <code>chrome://extensions/</code>. 3. Enable <strong>"Developer mode"</strong> (top right corner). 4. Click <strong>"Load unpacked"</strong> and select the project folder.</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <p>
+    <span data-lang="es">Hecho con ☕ por</span>
+    <span data-lang="en">Made with ☕ by</span>
+    <a href="https://github.com/elimelecmunoz" target="_blank">Dr. Elimelec Muñoz-Nuñez</a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/elimelecmunoz/renombrador-pdfs" target="_blank">GitHub</a>
+    &nbsp;·&nbsp;
+    <a href="https://buymeacoffee.com/elimelecmunoz" target="_blank">
+      <span data-lang="es">Invítame un café</span>
+      <span data-lang="en">Buy me a coffee</span>
+    </a>
+  </p>
+</footer>
+
+<script src="help.js"></script>
+</body>
+</html>

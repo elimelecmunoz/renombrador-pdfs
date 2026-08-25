@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Renombrador de PDFs</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      width: 280px;
+      padding: 14px;
+      background: #fff;
+    }
+    .header {
+      display: flex; align-items: center; margin-bottom: 12px;
+    }
+    .logo { width: 24px; height: 24px; margin-right: 9px; }
+    h1 { font-size: 15px; color: #333; }
+    .toggle-container {
+      display: flex; align-items: center; margin-bottom: 12px;
+    }
+    .toggle {
+      position: relative; display: inline-block;
+      width: 40px; height: 20px; margin-right: 10px; flex-shrink: 0;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #ccc; border-radius: 20px; transition: .4s;
+    }
+    .slider:before {
+      position: absolute; content: "";
+      height: 16px; width: 16px; left: 2px; bottom: 2px;
+      background-color: white; border-radius: 50%; transition: .4s;
+    }
+    input:checked + .slider { background-color: #4285f4; }
+    input:checked + .slider:before { transform: translateX(20px); }
+    .status { margin-left: 4px; font-size: 13px; }
+
+    /* Cookie Warning Banner */
+    #cookie-warning {
+      display: none;
+      background: #fff8e1; border: 1px solid #ffca28;
+      border-radius: 7px; padding: 10px 11px;
+      margin-bottom: 11px; font-size: 12px; line-height: 1.5;
+    }
+    #cookie-warning.visible { display: block; }
+    .warn-title {
+      font-weight: bold; color: #e65100; font-size: 12px;
+      display: flex; align-items: center; gap: 5px; margin-bottom: 5px;
+    }
+    .warn-body { color: #555; margin-bottom: 7px; }
+    .warn-steps { color: #444; padding-left: 15px; margin-bottom: 8px; }
+    .warn-steps li { margin-bottom: 3px; }
+    .warn-steps li strong { color: #333; }
+    .fix-btn {
+      width: 100%; background: #ff8f00; color: white;
+      border: none; border-radius: 5px; padding: 6px 10px;
+      font-size: 12px; font-weight: bold; cursor: pointer; transition: background .2s;
+    }
+    .fix-btn:hover { background: #e65100; }
+    .warn-note { font-size: 10px; color: #888; margin-top: 5px; text-align: center; }
+
+    .buttons { display: flex; flex-direction: column; gap: 7px; }
+    .button {
+      background-color: #f1f3f4; border: none; border-radius: 4px;
+      padding: 8px 11px; cursor: pointer; text-align: left;
+      display: flex; align-items: center; font-size: 13px; transition: background .15s;
+    }
+    .button:hover { background-color: #e2e5e8; }
+    .button img { width: 16px; height: 16px; margin-right: 8px; }
+    .coffee-btn { margin-top: 4px; background-color: #FFDD00; color: #000; font-weight: bold; }
+    .coffee-btn:hover { background-color: #FFE333; }
+    .site-badge {
+      display: none; font-size: 10px; color: #888; text-align: center;
+      margin-top: 10px; padding-top: 8px; border-top: 1px solid #eee;
+    }
+    .site-badge.visible { display: block; }
+    .site-name { color: #1a73e8; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <img src="icons/icon48.png" alt="Logo" class="logo">
+    <h1>Renombrador de PDFs</h1>
+  </div>
+
+  <div class="toggle-container">
+    <label class="toggle">
+      <input type="checkbox" id="enabled">
+      <span class="slider"></span>
+    </label>
+    <span id="status" class="status">Activado</span>
+  </div>
+
+  <!-- Aviso de cookies bloqueadas — oculto por defecto -->
+  <div id="cookie-warning">
+    <div class="warn-title">⚠️ Cookies de terceros bloqueadas</div>
+    <div class="warn-body">
+      Este sitio bloquea cookies de terceros. Esto impide que el plugin lea los metadatos del artículo correctamente al descargar el PDF.
+    </div>
+    <ol class="warn-steps">
+      <li>Mira el ícono 👁️ o 🔒 en la barra de URL (arriba)</li>
+      <li>Haz clic → <strong>"Configuración del sitio"</strong></li>
+      <li>Busca <strong>"Cookies de terceros"</strong></li>
+      <li>Selecciona <strong>"Permitir cookies de terceros"</strong></li>
+      <li><strong>Recarga la página</strong> (F5)</li>
+    </ol>
+    <button class="fix-btn" id="open-site-settings">
+      🔧 Abrir configuración del sitio
+    </button>
+    <div class="warn-note">Solo necesitas hacerlo una vez por sitio.</div>
+  </div>
+
+  <div class="buttons">
+    <button id="options-button" class="button">
+      <img src="icons/settings.png" alt="⚙️"> Opciones
+    </button>
+    <button id="help-button" class="button">
+      <img src="icons/help.png" alt="?"> Ayuda
+    </button>
+    <button id="coffee-button" class="button coffee-btn">
+      <img src="icons/coffee.png" alt="☕"> Invítame a un café
+    </button>
+  </div>
+
+  <div class="site-badge" id="site-badge">
+    Sitio: <span class="site-name" id="site-name">—</span>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

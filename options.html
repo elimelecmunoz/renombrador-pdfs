@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Opciones / Options — Renombrador de PDFs</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f5f5f5; color: #333; line-height: 1.6; }
+    .page-wrap { max-width: 640px; margin: 32px auto; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.1); overflow: hidden; }
+    .page-header { background: #1a73e8; color: white; padding: 20px 28px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .page-header h1 { font-size: 1.3rem; }
+    .page-header p  { font-size: .85rem; opacity: .85; margin-top: 4px; }
+    .header-text { flex: 1; }
+    .form-body { padding: 24px 28px; }
+    .lang-switch { display: flex; background: rgba(255,255,255,.15); border-radius: 8px; overflow: hidden; flex-shrink: 0; align-self: center; }
+    .lang-btn { padding: 5px 13px; font-size: .8rem; font-weight: 700; cursor: pointer; border: none; background: transparent; color: rgba(255,255,255,.65); font-family: Arial, sans-serif; transition: all .2s; letter-spacing: .04em; }
+    .lang-btn.active { background: rgba(255,255,255,.25); color: #fff; }
+    [data-lang] { display: none; }
+    body.lang-es [data-lang="es"], body.lang-en [data-lang="en"] { display: block; }
+    body.lang-es span[data-lang="es"], body.lang-en span[data-lang="en"] { display: inline; }
+    body.lang-es span[data-lang="en"], body.lang-en span[data-lang="es"] { display: none; }
+    .section { margin-bottom: 28px; }
+    .section-title { font-size: .7rem; font-weight: bold; letter-spacing: .08em; text-transform: uppercase; color: #888; margin-bottom: 14px; padding-bottom: 6px; border-bottom: 1px solid #eee; }
+    .form-group { margin-bottom: 16px; }
+    label.field-label { display: block; font-size: .9rem; font-weight: bold; margin-bottom: 5px; }
+    label.checkbox-label { display: flex; align-items: center; gap: 10px; font-size: .9rem; cursor: pointer; }
+    input[type="text"], input[type="number"], input[type="password"], select { width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 5px; font-size: .9rem; }
+    input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+    input[type="range"] { width: 100%; }
+    .hint { background: #f8f9fa; border-left: 3px solid #1a73e8; padding: 10px 14px; border-radius: 0 5px 5px 0; font-size: .83rem; margin-top: 8px; color: #555; }
+    .hint code { background: #e8eaed; border-radius: 3px; padding: 1px 5px; font-family: monospace; font-size: .85em; }
+    .preview { margin-top: 8px; font-size: .85rem; color: #1a73e8; font-style: italic; }
+    #ai-config { display: none; }
+    #ai-config.visible { display: block; }
+    .provider-row { display: flex; gap: 10px; margin-bottom: 12px; }
+    .provider-card { flex: 1; border: 2px solid #ddd; border-radius: 8px; padding: 12px; cursor: pointer; transition: all .2s; }
+    .provider-card:hover, .provider-card.selected { border-color: #1a73e8; background: #e8f0fe; }
+    .provider-card .badge { display: inline-block; font-size: .68rem; font-weight: bold; padding: 1px 6px; border-radius: 10px; margin-left: 6px; background: #34a853; color: white; }
+    .provider-card .badge.paid { background: #f9ab00; color: #333; }
+    .provider-card strong { display: block; margin-bottom: 3px; }
+    .provider-card span { font-size: .8rem; color: #666; }
+    .key-wrap { position: relative; }
+    .key-wrap input { padding-right: 36px; font-family: monospace; letter-spacing: .05em; }
+    .key-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #666; font-size: .85rem; }
+    .api-link { font-size: .8rem; color: #1a73e8; text-decoration: none; display: inline-block; margin-top: 6px; }
+    .api-link:hover { text-decoration: underline; }
+    .warning { background: #fff8e1; border-left: 3px solid #f9ab00; padding: 10px 14px; border-radius: 0 5px 5px 0; font-size: .83rem; color: #555; margin-top: 8px; }
+    .rec-box { background: #f0fdf4; border-left: 3px solid #34a853; padding: 10px 14px; border-radius: 0 5px 5px 0; font-size: .83rem; color: #14532d; margin-bottom: 12px; }
+    .rec-box a { color: #166534; font-weight: bold; }
+    .actions { padding: 0 28px 28px; display: flex; align-items: center; gap: 16px; }
+    button#save { background: #1a73e8; color: white; border: none; padding: 10px 28px; border-radius: 5px; font-size: .95rem; cursor: pointer; transition: background .2s; }
+    button#save:hover { background: #1557b0; }
+    .status-msg { font-size: .85rem; display: none; padding: 6px 12px; border-radius: 4px; }
+    .status-msg.success { background: #e6f4ea; color: #0d652d; display: inline-block; }
+    .status-msg.error   { background: #fce8e6; color: #c5221f; display: inline-block; }
+    .coffee-section { margin: 8px 28px 28px; padding: 16px; background: #fffbf0; border-radius: 8px; border: 1px solid #f0e0a0; text-align: center; }
+    .coffee-section p { font-size: .85rem; color: #666; margin-bottom: 12px; }
+    .coffee-btn { display: inline-flex; align-items: center; gap: 8px; background: #FFDD00; color: #000; padding: 9px 20px; border-radius: 24px; text-decoration: none; font-weight: bold; font-size: .9rem; transition: all .2s; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+    .coffee-btn:hover { background: #ffe833; transform: translateY(-1px); }
+  </style>
+</head>
+<body class="lang-es">
+<div class="page-wrap">
+
+  <div class="page-header">
+    <div class="header-text">
+      <h1>
+        <span data-lang="es">Renombrador de PDFs Académicos</span>
+        <span data-lang="en">Academic PDF Renamer</span>
+      </h1>
+      <p>
+        <span data-lang="es">Configuración avanzada — v3.7</span>
+        <span data-lang="en">Advanced settings — v3.7</span>
+      </p>
+    </div>
+    <div class="lang-switch">
+      <button class="lang-btn active" id="lang-btn-es">ES</button>
+      <button class="lang-btn"        id="lang-btn-en">EN</button>
+    </div>
+  </div>
+
+  <div class="form-body">
+
+    <!-- GENERAL -->
+    <div class="section">
+      <div class="section-title">
+        <span data-lang="es">General</span>
+        <span data-lang="en">General</span>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="enabled">
+          <span data-lang="es">Activar renombrado automático de PDFs</span>
+          <span data-lang="en">Enable automatic PDF renaming</span>
+        </label>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="notifications">
+          <span data-lang="es">Mostrar notificación al renombrar</span>
+          <span data-lang="en">Show notification when renamed</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- FILENAME FORMAT -->
+    <div class="section">
+      <div class="section-title">
+        <span data-lang="es">Formato del nombre de archivo</span>
+        <span data-lang="en">Filename format</span>
+      </div>
+      <div class="form-group">
+        <label class="field-label" for="format">
+          <span data-lang="es">Patrón de nombre</span>
+          <span data-lang="en">Name pattern</span>
+        </label>
+        <input type="text" id="format" placeholder="author_title_year_journal">
+        <div class="hint">
+          <span data-lang="es">
+            Palabras clave disponibles:<br>
+            <code>author</code> · apellido del primer autor &nbsp;
+            <code>title</code> · palabras clave del título &nbsp;
+            <code>year</code> · año de publicación &nbsp;
+            <code>journal</code> · revista o editorial
+          </span>
+          <span data-lang="en">
+            Available keywords:<br>
+            <code>author</code> · first author's last name &nbsp;
+            <code>title</code> · key words from title &nbsp;
+            <code>year</code> · publication year &nbsp;
+            <code>journal</code> · journal or publisher
+          </span>
+        </div>
+        <div class="preview">
+          <span data-lang="es">Vista previa:</span>
+          <span data-lang="en">Preview:</span>
+          <span id="preview-out">—</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="field-label" for="titleWords">
+          <span data-lang="es">Palabras del título:</span>
+          <span data-lang="en">Title words:</span>
+          <strong id="title-words-val">5</strong>
+        </label>
+        <input type="range" id="titleWords" min="2" max="8" step="1" value="5">
+      </div>
+      <div class="form-group">
+        <label class="field-label" for="maxLength">
+          <span data-lang="es">Longitud máxima del nombre (caracteres)</span>
+          <span data-lang="en">Maximum filename length (characters)</span>
+        </label>
+        <input type="number" id="maxLength" min="40" max="255" value="120">
+      </div>
+    </div>
+
+    <!-- AI CONFIGURATION -->
+    <div class="section">
+      <div class="section-title">
+        <span data-lang="es">Asistencia por IA (opcional)</span>
+        <span data-lang="en">AI assistance (optional)</span>
+      </div>
+
+      <div class="rec-box">
+        <span data-lang="es">
+          💡 <strong>Recomendado:</strong> Activa Groq para mejorar el renombrado en revistas
+          latinoamericanas, repositorios y PDFs sin metadatos estándar. Es <strong>gratuito</strong>
+          (~14,400 req/día). <a href="#" id="help-link-es">Ver instrucciones paso a paso →</a>
+        </span>
+        <span data-lang="en">
+          💡 <strong>Recommended:</strong> Enable Groq to improve renaming for Latin American journals,
+          repositories and PDFs without standard metadata. It's <strong>free</strong>
+          (~14,400 req/day). <a href="#" id="help-link-en">See step-by-step instructions →</a>
+        </span>
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="aiEnabled">
+          <span data-lang="es">Activar IA como último recurso (cuando las APIs y metadatos fallan)</span>
+          <span data-lang="en">Enable AI as last resort (when APIs and metadata fail)</span>
+        </label>
+      </div>
+
+      <div id="ai-config">
+        <div class="provider-row">
+          <div class="provider-card" id="card-groq" data-provider="groq">
+            <strong>Groq <span class="badge">
+              <span data-lang="es">Gratis</span><span data-lang="en">Free</span>
+            </span></strong>
+            <span>
+              <span data-lang="es">Llama 3.3 · ~14,400 req/día · rápido</span>
+              <span data-lang="en">Llama 3.3 · ~14,400 req/day · fast</span>
+            </span>
+          </div>
+          <div class="provider-card" id="card-claude" data-provider="claude">
+            <strong>Claude Haiku <span class="badge paid">~$0.001/PDF</span></strong>
+            <span>
+              <span data-lang="es">Mejor calidad · muy económico</span>
+              <span data-lang="en">Best quality · very affordable</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="form-group" id="groq-key-section">
+          <label class="field-label" for="groqApiKey">Groq API Key</label>
+          <div class="key-wrap">
+            <input type="password" id="groqApiKey" placeholder="gsk_…">
+            <button class="key-toggle" data-target="groqApiKey" title="Show/hide">👁</button>
+          </div>
+          <a href="https://console.groq.com/keys" target="_blank" class="api-link">
+            <span data-lang="es">→ Obtén tu API key gratuita en console.groq.com</span>
+            <span data-lang="en">→ Get your free API key at console.groq.com</span>
+          </a>
+        </div>
+
+        <div class="form-group" id="claude-key-section" style="display:none">
+          <label class="field-label" for="claudeApiKey">Anthropic API Key</label>
+          <div class="key-wrap">
+            <input type="password" id="claudeApiKey" placeholder="sk-ant-…">
+            <button class="key-toggle" data-target="claudeApiKey" title="Show/hide">👁</button>
+          </div>
+          <a href="https://console.anthropic.com/settings/keys" target="_blank" class="api-link">
+            <span data-lang="es">→ Obtén tu API key en console.anthropic.com</span>
+            <span data-lang="en">→ Get your API key at console.anthropic.com</span>
+          </a>
+        </div>
+
+        <div class="warning">
+          <span data-lang="es">
+            ⚠️ La IA solo se usa cuando todos los métodos anteriores (metadatos de página, CrossRef,
+            Semantic Scholar, OpenAlex, metadatos internos del PDF) fallan. Para la mayoría de
+            artículos científicos con DOI, <strong>no se usará</strong>.
+          </span>
+          <span data-lang="en">
+            ⚠️ AI is only used when all previous methods (page metadata, CrossRef,
+            Semantic Scholar, OpenAlex, PDF internal metadata) fail. For most
+            scientific articles with a DOI, it will <strong>not be used</strong>.
+          </span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="actions">
+    <button id="save">
+      <span data-lang="es">Guardar configuración</span>
+      <span data-lang="en">Save settings</span>
+    </button>
+    <span id="status-msg" class="status-msg"></span>
+  </div>
+
+  <div class="coffee-section">
+    <p>
+      <span data-lang="es">Si esta extensión te ahorra tiempo organizando tus artículos, ¡invítame un café! ☕</span>
+      <span data-lang="en">If this extension saves you time organizing your papers, buy me a coffee! ☕</span>
+    </p>
+    <a href="https://buymeacoffee.com/elimelecmunoz" target="_blank" class="coffee-btn">
+      ☕ <span data-lang="es">Invítame a un café</span><span data-lang="en">Buy me a coffee</span>
+    </a>
+  </div>
+</div>
+
+<script src="options.js"></script>
+</body>
+</html>

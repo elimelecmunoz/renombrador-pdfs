@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "Si usas este software, por favor cítalo como se indica a continuación."
+type: software
+title: "Renombrador de PDFs Académicos"
+abstract: "Extensión de navegador que renombra automáticamente los PDFs descargados desde sitios académicos usando metadatos de la página y de APIs académicas abiertas (CrossRef, Semantic Scholar, OpenAlex)."
+version: "3.7"
+license: MIT
+authors:
+  - family-names: "Muñoz Núñez"
+    given-names: "Elimelec"
+    email: "elimelecmunoz@gmail.com"
+repository-code: "https://github.com/elimelecmunoz/renombrador-pdfs"
+keywords:
+  - extensión de navegador
+  - firefox
+  - pdf
+  - metadatos académicos
+  - gestión bibliográfica
