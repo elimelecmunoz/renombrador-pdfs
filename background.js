@@ -970,14 +970,15 @@ async function orchestrateMetadata(downloadItem) {
 
   // ── STAGE 2c: KNOWN ID EXTRACTION FROM URL (arXiv, PMC, PubMed) ──────────
   // This is the key fix for arXiv (PARTIAL) and direct PDF URLs
-  const knownIds = extractKnownIDs(downloadItem.url)
-    || extractKnownIDs(downloadItem.referrer || '');
+  const knownIds = { ...extractKnownIDs(downloadItem.referrer || ''), ...extractKnownIDs(downloadItem.url) };
 
   if (!meta.doi && knownIds.doi) meta.doi = knownIds.doi;
 
   if (knownIds.arxiv && !meta.title) {
     console.log("[Stage2c] arXiv ID found:", knownIds.arxiv);
-    const arxivMeta = await ArxivAPI.byId(knownIds.arxiv);
+    // S2 rate-limits keyless clients (429) often; OpenAlex knows arXiv by its DataCite DOI.
+    const arxivMeta = await ArxivAPI.byId(knownIds.arxiv)
+      || await OpenAlexAPI.byDOI(`10.48550/arXiv.${knownIds.arxiv.replace(/v\d+$/, '')}`);
     if (arxivMeta) {
       mergeMeta(meta, arxivMeta, true);
       // If we got a real DOI from arXiv, resolve it for even cleaner data
@@ -1160,7 +1161,7 @@ function finalize(meta, config) {
   meta.shortTitle = Utils.recortarTitulo(meta.title, wordCount);
   meta.author      = Utils.cleanForFilename(meta.author  || "Author");
   meta.journal     = Utils.cleanForFilename(meta.journal || "Journal");
-  meta.year        = meta.year || new Date().getFullYear().toString();
+  meta.year        = meta.year || "sf"; // sin fecha: never invent a year
   meta.shortTitle  = Utils.cleanForFilename(meta.shortTitle) || "Paper";
   console.log("[Final]", meta);
   return meta;
@@ -1168,11 +1169,8 @@ function finalize(meta, config) {
 
 async function generateFilename(metadata) {
   const config = await getConfig();
-  let name = config.format
-    .replace('author',  metadata.author)
-    .replace('title',   metadata.shortTitle)
-    .replace('year',    metadata.year)
-    .replace('journal', metadata.journal);
+  const values = { author: metadata.author, title: metadata.shortTitle, year: metadata.year, journal: metadata.journal };
+  let name = config.format.replace(/author|title|year|journal/g, k => values[k]);
 
   name = name.replace(/-+/g,'-').replace(/_+/g,'_');
   if (name.length > config.maxFilenameLength) name = name.substring(0, config.maxFilenameLength);
@@ -1184,42 +1182,74 @@ async function generateFilename(metadata) {
 // LISTENERS
 // ==========================================
 
-if (chrome.downloads?.onDeterminingFilename) {
+function isPdfDownload(item) {
+  const url = (item.url || '').split('?')[0].toLowerCase();
+  return (item.filename || '').toLowerCase().endsWith('.pdf')
+    || item.mime === 'application/pdf'
+    || url.endsWith('.pdf');
+}
+
+async function computeNewName(item) {
+  const config = await getConfig();
+  if (!config.enabled || !isPdfDownload(item)) return null;
+  console.log("[Main] Processing PDF:", item.filename || item.url?.substring(0, 80));
+  const newName = await generateFilename(await orchestrateMetadata(item));
+  console.log("[Main] → Rename to:", newName);
+  return newName;
+}
+
+if (chrome.downloads.onDeterminingFilename) {
+  // Chrome / Edge / Brave / Opera: the download waits until we suggest a name.
   chrome.downloads.onDeterminingFilename.addListener((downloadItem, suggest) => {
-    (async () => {
-      let suggested = false;
-      const safeSuggest = (opts) => { if (!suggested) { suggested = true; suggest(opts); } };
-
-      // Safety timeout: Chrome allows ~10s, Firefox only ~5s — use 4500ms to be safe on both
-      setTimeout(() => safeSuggest({ filename: downloadItem.filename }), 4500);
-
-      try {
-        const config = await getConfig();
-        if (!config.enabled) return safeSuggest({ filename: downloadItem.filename });
-
-        const url  = downloadItem.url || '';
-        const fname= downloadItem.filename || '';
-        const mime = downloadItem.mime || '';
-
-        const isPDF = fname.toLowerCase().endsWith('.pdf')
-          || mime === 'application/pdf'
-          || url.split('?')[0].toLowerCase().endsWith('.pdf');
-
-        if (!isPDF) return safeSuggest({ filename: downloadItem.filename });
-
-        console.log("[Main] Processing PDF:", fname || url.substring(0, 80));
-        const metadata = await orchestrateMetadata(downloadItem);
-        const newName  = await generateFilename(metadata);
-
-        console.log("[Main] → Rename to:", newName);
-        safeSuggest({ filename: newName }); // Note: conflictAction omitted — unsupported in Firefox
+    let suggested = false;
+    const safeSuggest = (opts) => { if (!suggested) { suggested = true; suggest(opts); } };
+    // Cap the wait so a slow API never blocks the download for long.
+    setTimeout(() => safeSuggest({ filename: downloadItem.filename }), 15000);
+    computeNewName(downloadItem)
+      .then(newName => {
+        if (!newName) return safeSuggest({ filename: downloadItem.filename });
+        safeSuggest({ filename: newName, conflictAction: 'uniquify' });
         showNotification("📄 PDF Renombrado", newName);
+      })
+      .catch(e => { console.error("[Main] Fatal error:", e); safeSuggest({ filename: downloadItem.filename }); });
+    return true; // async suggest
+  });
+} else {
+  // Firefox: no way to rename an in-flight download, so cancel it and
+  // download the same URL again with the new name.
+  const reissuing = new Set(); // URLs we are re-downloading ourselves
 
-      } catch(e) {
-        console.error("[Main] Fatal error:", e);
-        safeSuggest({ filename: downloadItem.filename });
+  chrome.downloads.onCreated.addListener(async (item) => {
+    if (reissuing.has(item.url)) { reissuing.delete(item.url); return; }
+    // blob:/data: URLs belong to the page and can't be fetched again — leave them alone.
+    if (!/^https?:/i.test(item.url || '') || !isPdfDownload(item)) return;
+    const config = await getConfig();
+    if (!config.enabled) return;
+
+    const originalName = (item.filename || '').split(/[\\/]/).pop() || 'documento.pdf';
+    try { await chrome.downloads.cancel(item.id); } catch (_) {}
+    // Tiny PDFs may finish before cancel lands: delete that copy so we don't leave a duplicate.
+    const [current] = await chrome.downloads.search({ id: item.id });
+    if (current?.state === 'complete') { try { await chrome.downloads.removeFile(item.id); } catch (_) {} }
+    try { await chrome.downloads.erase({ id: item.id }); } catch (_) {}
+
+    let newName = null;
+    try { newName = await computeNewName(item); } catch (e) { console.error("[Main] Fatal error:", e); }
+
+    const opts = { url: item.url, conflictAction: 'uniquify', saveAs: false };
+    if (item.incognito) opts.incognito = true;
+    if (item.cookieStoreId) opts.cookieStoreId = item.cookieStoreId;
+    for (const filename of [newName, originalName].filter(Boolean)) {
+      reissuing.add(item.url);
+      try {
+        await chrome.downloads.download({ ...opts, filename });
+        if (filename === newName) showNotification("📄 PDF Renombrado", newName);
+        return;
+      } catch (e) {
+        reissuing.delete(item.url);
+        console.warn("[Main] Re-download failed for", filename, e);
       }
-    })();
-    return true; // Keep the message channel open (required for async)
+    }
+    showNotification("⚠️ No se pudo descargar", originalName);
   });
 }
