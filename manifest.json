@@ -22,7 +22,8 @@
     "tabs",
     "storage",
     "notifications",
-    "scripting"
+    "scripting",
+    "cookies"
   ],
   "background": {
     "service_worker": "background.js",

@@ -63,3 +63,16 @@ for (const c of cases) {
   assert.equal(dl.length, 1);
   console.log('ok  firefox flow:', JSON.stringify(calls));
 }
+
+// 4. Name parsing: PubMed initials and word-boundary truncation.
+{
+  const { ctx } = load({ firefox: false });
+  const U = vm.runInContext('Utils', ctx);
+  assert.equal(U.getLastName('Satterthwaite D'), 'Satterthwaite');
+  assert.equal(U.getLastName('Ashish Vaswani'), 'Vaswani');
+  assert.equal(U.getLastName('Talukder, Byomkesh'), 'Talukder');
+  const j = U.cleanForFilename('Philosophical transactions of the Royal Society of London Series B Biological sciences');
+  assert.ok(j.length <= 60 && !j.endsWith('-Se'), j);
+  assert.equal(U.cleanForFilename('PLOS ONE'), 'PLOS-ONE');
+  console.log('ok  names:', j);
+}

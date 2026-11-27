@@ -169,7 +169,7 @@ const Utils = {
       .replace(/\s+/g, "-")
       .replace(/-+/g, "-")
       .replace(/^[^a-z0-9]+|[^a-z0-9]+$/gi, "")
-      .substring(0, 60);
+      .replace(/^(.{0,60})(-.*)?$/, (all, head, rest) => rest && head ? head : all.substring(0, 60));
   },
 
   recortarTitulo: (titulo, wordCount = 5) => {
@@ -219,6 +219,7 @@ const Utils = {
     }
     // "First Last" format - return last token
     const parts = clean.split(/\s+/);
+    if (parts.length > 1 && /^[A-Z]{1,3}$/.test(parts[parts.length - 1])) return parts.slice(0, -1).join(' ');
     return parts[parts.length - 1];
   }
 };
@@ -1239,10 +1240,13 @@ if (chrome.downloads.onDeterminingFilename) {
     const opts = { url: item.url, conflictAction: 'uniquify', saveAs: false };
     if (item.incognito) opts.incognito = true;
     if (item.cookieStoreId) opts.cookieStoreId = item.cookieStoreId;
-    for (const filename of [newName, originalName].filter(Boolean)) {
+    // Last attempt uses bare options so the PDF is never lost after cancelling the original.
+    const attempts = [newName && { ...opts, filename: newName }, { ...opts, filename: originalName }, { url: item.url, filename: originalName }].filter(Boolean);
+    for (const attempt of attempts) {
+      const filename = attempt.filename;
       reissuing.add(item.url);
       try {
-        await chrome.downloads.download({ ...opts, filename });
+        await chrome.downloads.download(attempt);
         if (filename === newName) showNotification("📄 PDF Renombrado", newName);
         return;
       } catch (e) {
