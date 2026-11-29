@@ -233,7 +233,7 @@ const CrossRefAPI = {
     try {
       console.log("[CrossRef] Querying:", doi);
       const res = await fetch(
-        `https://api.crossref.org/works/${encodeURIComponent(doi)}?mailto=pdf-renamer@example.com`,
+        `https://api.crossref.org/works/${encodeURIComponent(doi)}?mailto=elimelec@thermalsustain.org`,
         { signal: AbortSignal.timeout(6000) }
       );
       if (!res.ok) return null;
@@ -324,7 +324,7 @@ const OpenAlexAPI = {
       const res = await fetch(
         `https://api.openalex.org/works/doi:${encodeURIComponent(doi)}?select=title,authorships,publication_year,primary_location`,
         {
-          headers: { 'User-Agent': 'AcademicPDFRenamer/2.0 (mailto:pdf-renamer@example.com)' },
+          headers: { 'User-Agent': 'AcademicPDFRenamer/2.0 (mailto:elimelec@thermalsustain.org)' },
           signal: AbortSignal.timeout(6000)
         }
       );
@@ -661,7 +661,7 @@ async function resolvePII(pii) {
   try {
     console.log("[PII] Searching CrossRef for PII:", pii);
     const res = await fetch(
-      `https://api.crossref.org/works?filter=alternative-id:${encodeURIComponent(pii)}&rows=1&mailto=pdf-renamer@example.com`,
+      `https://api.crossref.org/works?filter=alternative-id:${encodeURIComponent(pii)}&rows=1&mailto=elimelec@thermalsustain.org`,
       { signal: AbortSignal.timeout(6000) }
     );
     if (!res.ok) return null;
