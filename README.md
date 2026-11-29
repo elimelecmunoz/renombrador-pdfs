@@ -28,11 +28,16 @@ Talukder_Developing-composite-indicators_2020_Resources.pdf
 
 ## Instalación
 
-### Firefox
+### Firefox (128+)
 1. Descarga el código o clona este repositorio
 2. Abre `about:debugging#/runtime/this-firefox` en tu navegador
 3. Haz clic en "Cargar complemento temporal..."
 4. Selecciona el archivo `manifest.json` en la carpeta del proyecto
+
+### Chrome, Edge, Brave, Opera
+1. Abre `chrome://extensions` (o `edge://extensions`)
+2. Activa el "Modo de desarrollador"
+3. Haz clic en "Cargar descomprimida" y elige la carpeta del proyecto
 
 ## Uso
 
@@ -55,11 +60,17 @@ Puedes personalizar el comportamiento de la extensión accediendo a sus opciones
 
 ## Compatibilidad
 
-Esta extensión es compatible con:
-- Mozilla Firefox (versión 115 o superior)
+Un solo código (Manifest V3) para:
+- Mozilla Firefox 128 o superior
+- Chrome, Edge, Brave, Opera y otros navegadores basados en Chromium
 
-> **Nota:** esta versión usa Manifest V2, que Chrome y Edge ya no admiten.
-> El soporte para Chrome/Edge requiere la migración a Manifest V3 (pendiente).
+> **Cómo intercepta:** en Chromium la descarga se pausa hasta que la extensión elige
+> el nombre (`downloads.onDeterminingFilename`). Firefox no tiene esa API, así que la
+> extensión cancela la descarga original y vuelve a descargar la misma URL con el nombre
+> nuevo. Las descargas `blob:`/`data:` generadas por la página no se pueden repetir y
+> en Firefox se guardan con su nombre original.
+
+Pruebas: `node test/run.mjs` (usa las APIs reales, necesita conexión).
 
 ## Limitaciones
 

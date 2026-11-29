@@ -1,7 +1,7 @@
 {
-  "manifest_version": 2,
+  "manifest_version": 3,
   "name": "Renombrador de PDFs Académicos",
-  "version": "3.7",
+  "version": "4.0",
   "description": "Renombra automáticamente PDFs usando metadatos de la página, CrossRef, Semantic Scholar, OpenAlex y (opcionalmente) IA.",
   "icons": {
     "16": "icons/icon16.png",
@@ -13,7 +13,7 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "pdf-renamer@elimelecmunoz.com",
-      "strict_min_version": "115.0"
+      "strict_min_version": "128.0"
     }
   },
   "permissions": [
@@ -22,20 +22,23 @@
     "tabs",
     "storage",
     "notifications",
-    "<all_urls>",
-    "https://api.crossref.org/*",
-    "https://api.semanticscholar.org/*",
-    "https://api.openalex.org/*",
-    "https://api.anthropic.com/*",
-    "https://api.groq.com/*"
+    "scripting",
+    "cookies"
   ],
   "background": {
-    "scripts": ["background.js"]
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["contentScript.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "contentScript.js"
+      ],
       "run_at": "document_end"
     }
   ],
@@ -43,7 +46,20 @@
     "page": "options.html",
     "open_in_tab": true
   },
-  "browser_action": {
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icons/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "action": {
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -51,8 +67,5 @@
       "128": "icons/icon128.png"
     },
     "default_title": "Renombrador de PDFs Académicos"
-  },
-  "web_accessible_resources": [
-    "icons/*"
-  ]
+  }
 }

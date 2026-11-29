@@ -23,6 +23,7 @@ const Utils = {
     s = Utils.clean(s).replace(/^(Dr\.|Prof\.|Mr\.|Ms\.|Dra\.|Dr )\s*/i, '');
     if (s.includes(',') && !s.match(/,\s*(and|&)/i)) return s.split(',')[0].trim();
     const parts = s.split(/\s+/);
+    if (parts.length > 1 && /^[A-Z]{1,3}$/.test(parts[parts.length - 1])) return parts.slice(0, -1).join(' ');
     return parts[parts.length - 1] || null;
   },
 
