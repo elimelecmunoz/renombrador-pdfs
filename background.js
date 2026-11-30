@@ -526,11 +526,12 @@ const PdfExtractor = {
     try {
       const res = await fetch(url, {
         headers: { 'Range': `bytes=0-${bytes}` },
+        cache: 'no-store', // Firefox: don't wait on the cache entry of the PDF we are holding in onHeadersReceived
         signal: AbortSignal.timeout(12000)
       });
       if (!res.ok && res.status !== 206) {
         // Server doesn't support range requests — try full download
-        const full = await fetch(url, { signal: AbortSignal.timeout(20000) });
+        const full = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(20000) });
         return full.ok ? full.arrayBuffer() : null;
       }
       return res.arrayBuffer();
@@ -540,7 +541,7 @@ const PdfExtractor = {
   // The /Info dictionary (Title, Author) usually sits in the trailer at the end of the file.
   downloadTail: async (url, bytes = 65536) => {
     try {
-      const res = await fetch(url, { headers: { 'Range': `bytes=-${bytes}` }, signal: AbortSignal.timeout(12000) });
+      const res = await fetch(url, { headers: { 'Range': `bytes=-${bytes}` }, cache: 'no-store', signal: AbortSignal.timeout(12000) });
       return res.status === 206 ? res.arrayBuffer() : null;
     } catch (e) { console.warn("[PDF Tail]", e.message); return null; }
   },
@@ -1197,7 +1198,7 @@ async function orchestrateMetadata(downloadItem) {
   }
 
   // Nothing identified the document (scans, image-only PDFs): keep its original name.
-  if (!meta.title && (!meta.author || meta.author === "Unknown")) {
+  if (!meta.title) {
     meta._originalName = originalPdfName(downloadItem);
   }
   return finalize(meta, config);
