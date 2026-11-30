@@ -1,5 +1,5 @@
 // Self-check: loads background.js with a fake `chrome`, resolves real papers, and
-// simulates the Firefox cancel + re-download flow.  Run: node test/run.mjs
+// simulates the Firefox Content-Disposition rename flow.  Run: node test/run.mjs
 import fs from 'node:fs'; import vm from 'node:vm'; import assert from 'node:assert';
 
 function makeChrome({ firefox }) {
@@ -16,13 +16,14 @@ function makeChrome({ firefox }) {
     download: async o => { calls.push(['download', o.filename]); listeners.created({ id: 99, url: o.url, filename: o.filename }); return 99; },
   };
   if (!firefox) downloads.onDeterminingFilename = ev('determining');
+  const webRequest = { onHeadersReceived: ev('headers') };
   return { listeners, calls, chrome: {
     storage: { sync: area, session: area, local: area },
     tabs: { onCreated: ev(), onUpdated: ev(), onRemoved: ev(), get: async () => ({ url: '' }), query: async () => [],
             sendMessage: (id, m, cb) => cb(undefined) },
     runtime: { onMessage: ev(), lastError: null },
     notifications: { create: () => {} },
-    downloads,
+    downloads, webRequest,
   } };
 }
 
@@ -53,15 +54,19 @@ for (const c of cases) {
   console.log(c.expect.test(name) ? 'ok ' : 'FAIL', ' resolve:', c.url, '→', name);
 }
 
-// 3. Firefox flow: original is cancelled+erased, file re-downloaded once with the new name, no loop.
+// 3. Firefox flow: PDF response gets a renamed Content-Disposition (kept inline); HTML untouched.
 {
   const { listeners, calls } = load({ firefox: true });
-  assert.ok(listeners.created, 'Firefox listener registered');
-  await listeners.created({ id: 1, url: 'https://arxiv.org/pdf/1706.03762', filename: '/home/u/Descargas/1706.03762.pdf', mime: 'application/pdf' });
-  const dl = calls.filter(c => c[0] === 'download');
-  assert.deepEqual(calls.slice(0, 2), [['cancel', 1], ['erase', 1]]);
-  assert.equal(dl.length, 1);
-  console.log('ok  firefox flow:', JSON.stringify(calls));
+  assert.ok(listeners.headers, 'Firefox listener registered');
+  const html = await listeners.headers({ url: 'https://x.org/a', statusCode: 200, tabId: -1, responseHeaders: [{ name: 'Content-Type', value: 'text/html' }] });
+  assert.deepEqual(html, {});
+  const r = await listeners.headers({ url: 'https://arxiv.org/pdf/1706.03762', statusCode: 200, tabId: -1,
+    responseHeaders: [{ name: 'Content-Type', value: 'application/pdf' }, { name: 'content-disposition', value: 'inline; filename="1706.03762.pdf"' }] });
+  const cd = r.responseHeaders.filter(h => /content-disposition/i.test(h.name));
+  assert.equal(cd.length, 1);
+  assert.match(cd[0].value, /^inline; filename="Vaswani_.*\.pdf"/);
+  assert.equal(calls.length, 0, 'no cancel / re-download');
+  console.log('ok  firefox flow:', cd[0].value);
 }
 
 // 4. Name parsing: PubMed initials and word-boundary truncation.
