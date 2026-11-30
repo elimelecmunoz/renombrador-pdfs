@@ -312,7 +312,15 @@ const Extractors = {
 // ==========================================
 // AGGREGATION
 // ==========================================
+// Search result pages list many documents; their H1 ("Resultados de búsqueda") is not a paper title.
+function isSearchPage() {
+  const { hostname } = location;
+  return /(^|\.)(google|bing|duckduckgo|yahoo|yandex|ecosia|baidu|startpage|qwant)\.[a-z.]+$/.test(hostname)
+    || hostname === 'search.brave.com';
+}
+
 function aggregateMetadata() {
+  if (isSearchPage()) return { title:null, author:null, year:null, journal:null, doi:null };
   const results = [
     Extractors.sciHub(),
     Extractors.ojs(),
