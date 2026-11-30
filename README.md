@@ -66,9 +66,11 @@ Un solo código (Manifest V3) para:
 
 > **Cómo intercepta:** en Chromium la descarga se pausa hasta que la extensión elige
 > el nombre (`downloads.onDeterminingFilename`). Firefox no tiene esa API, así que la
-> extensión cancela la descarga original y vuelve a descargar la misma URL con el nombre
-> nuevo. Las descargas `blob:`/`data:` generadas por la página no se pueden repetir y
-> en Firefox se guardan con su nombre original.
+> extensión cambia el nombre en la respuesta del servidor (`Content-Disposition`) antes de
+> que Firefox la guarde o la muestre en su visor de PDF; así se conservan las cookies de
+> sesión del sitio y el botón "Descargar" del visor también usa el nombre nuevo. Las
+> descargas `blob:`/`data:` generadas por la página no pasan por el servidor y en Firefox
+> se guardan con su nombre original.
 
 Pruebas: `node test/run.mjs` (usa las APIs reales, necesita conexión).
 

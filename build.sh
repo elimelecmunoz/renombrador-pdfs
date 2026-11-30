@@ -16,12 +16,13 @@ for B in firefox chrome edge; do
     } else {
       delete m.background.scripts;               // Chrome/Edge usan service_worker
       delete m.browser_specific_settings;        // clave solo de Firefox
-      m.permissions = m.permissions.filter(p => p !== "cookies"); // solo Firefox la usa (cookieStoreId al re-descargar)
+      m.permissions = m.permissions.filter(p => !p.startsWith("webRequest")); // solo Firefox (renombra Content-Disposition)
     }
     require("fs").writeFileSync(process.argv[2], JSON.stringify(m, null, 2) + "\n");
   ' "$B" "$D/manifest.json"
   OUT=dist/renombrador-pdfs-v$V-$B.zip
   rm -f "$OUT"; (cd "$D" && zip -qr -X "../../../$OUT" .)
+  [ "$B" = firefox ] && cp "$OUT" "${OUT%.zip}.xpi" && echo "${OUT%.zip}.xpi"  # .xpi = mismo zip, para instalar desde archivo
   echo "$OUT"
 done
 rm -rf dist/tmp

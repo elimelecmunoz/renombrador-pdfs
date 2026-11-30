@@ -23,7 +23,8 @@
     "storage",
     "notifications",
     "scripting",
-    "cookies"
+    "webRequest",
+    "webRequestBlocking"
   ],
   "background": {
     "service_worker": "background.js",

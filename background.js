@@ -1184,7 +1184,7 @@ async function generateFilename(metadata) {
 // ==========================================
 
 function isPdfDownload(item) {
-  const url = (item.url || '').split('?')[0].toLowerCase();
+  const url = (item.url || '').split(/[?#]/)[0].toLowerCase();
   return (item.filename || '').toLowerCase().endsWith('.pdf')
     || item.mime === 'application/pdf'
     || url.endsWith('.pdf');
@@ -1216,44 +1216,32 @@ if (chrome.downloads.onDeterminingFilename) {
     return true; // async suggest
   });
 } else {
-  // Firefox: no way to rename an in-flight download, so cancel it and
-  // download the same URL again with the new name.
-  const reissuing = new Set(); // URLs we are re-downloading ourselves
-
-  chrome.downloads.onCreated.addListener(async (item) => {
-    if (reissuing.has(item.url)) { reissuing.delete(item.url); return; }
-    // blob:/data: URLs belong to the page and can't be fetched again — leave them alone.
-    if (!/^https?:/i.test(item.url || '') || !isPdfDownload(item)) return;
-    const config = await getConfig();
-    if (!config.enabled) return;
-
-    const originalName = (item.filename || '').split(/[\\/]/).pop() || 'documento.pdf';
-    try { await chrome.downloads.cancel(item.id); } catch (_) {}
-    // Tiny PDFs may finish before cancel lands: delete that copy so we don't leave a duplicate.
-    const [current] = await chrome.downloads.search({ id: item.id });
-    if (current?.state === 'complete') { try { await chrome.downloads.removeFile(item.id); } catch (_) {} }
-    try { await chrome.downloads.erase({ id: item.id }); } catch (_) {}
+  // Firefox has no onDeterminingFilename. Instead of cancel + re-download (which loses the
+  // site's cookies/Referer → "failed" on ResearchGate, and misses PDFs shown in viewers like
+  // Sci-Hub's), rename the server response itself: Firefox's download and the PDF viewer's
+  // save button both take the name from Content-Disposition.
+  chrome.webRequest.onHeadersReceived.addListener(async (details) => {
+    if ((details.originUrl || '').startsWith('moz-extension:')) return {}; // our own metadata fetches
+    const headers = details.responseHeaders || [];
+    const get = n => headers.find(h => h.name.toLowerCase() === n);
+    const disp = get('content-disposition');
+    const mime = (get('content-type')?.value || '').split(';')[0].trim().toLowerCase();
+    const dispName = (disp?.value.match(/filename\*?=(?:UTF-8'')?"?([^";]+)/i) || [])[1] || '';
+    const item = { url: details.url, mime, filename: dispName, tabId: details.tabId, referrer: details.documentUrl || details.originUrl || '' };
+    // Bail out before any await so normal pages are never held up.
+    if (details.statusCode !== 200 || mime === 'text/html' || !isPdfDownload(item)) return {};
 
     let newName = null;
-    try { newName = await computeNewName(item); } catch (e) { console.error("[Main] Fatal error:", e); }
+    try {
+      // Cap the wait so a slow API never holds the PDF for long.
+      newName = await Promise.race([computeNewName(item), new Promise(r => setTimeout(() => r(null), 10000))]);
+    } catch (e) { console.error("[Main] Fatal error:", e); }
+    if (!newName) return {};
 
-    const opts = { url: item.url, conflictAction: 'uniquify', saveAs: false };
-    if (item.incognito) opts.incognito = true;
-    if (item.cookieStoreId) opts.cookieStoreId = item.cookieStoreId;
-    // Last attempt uses bare options so the PDF is never lost after cancelling the original.
-    const attempts = [newName && { ...opts, filename: newName }, { ...opts, filename: originalName }, { url: item.url, filename: originalName }].filter(Boolean);
-    for (const attempt of attempts) {
-      const filename = attempt.filename;
-      reissuing.add(item.url);
-      try {
-        await chrome.downloads.download(attempt);
-        if (filename === newName) showNotification("📄 PDF Renombrado", newName);
-        return;
-      } catch (e) {
-        reissuing.delete(item.url);
-        console.warn("[Main] Re-download failed for", filename, e);
-      }
-    }
-    showNotification("⚠️ No se pudo descargar", originalName);
-  });
+    // Keep "inline" so PDFs still open in the viewer; non-PDF mimes (octet-stream) were downloads anyway.
+    const type = /^\s*attachment/i.test(disp?.value || '') || mime !== 'application/pdf' ? 'attachment' : 'inline';
+    const value = `${type}; filename="${newName.replace(/["\\]/g, '')}"; filename*=UTF-8''${encodeURIComponent(newName)}`;
+    showNotification("📄 PDF Renombrado", newName);
+    return { responseHeaders: [...headers.filter(h => h !== disp), { name: 'Content-Disposition', value }] };
+  }, { urls: ['<all_urls>'], types: ['main_frame', 'sub_frame', 'object', 'other'] }, ['blocking', 'responseHeaders']);
 }
