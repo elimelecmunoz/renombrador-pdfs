@@ -30,7 +30,7 @@ function makeChrome({ firefox }) {
 function load(opts) {
   const env = makeChrome(opts);
   const ctx = vm.createContext({ chrome: env.chrome, console: { log() {}, warn() {}, error: console.error },
-    fetch, AbortSignal, TextDecoder, URL, setTimeout, clearTimeout, Promise });
+    fetch, AbortSignal, TextDecoder, DecompressionStream, Uint8Array, URL, setTimeout, clearTimeout, Promise });
   vm.runInContext(fs.readFileSync(new URL('../background.js', import.meta.url), 'utf8'), ctx);
   return { ...env, ctx };
 }
@@ -47,11 +47,21 @@ function load(opts) {
 const cases = [
   { url: 'https://www.mdpi.com/2079-9276/9/4/51/pdf', referrer: 'https://doi.org/10.3390/resources9040051', expect: /^Muzirafuti_.*_2020_Resources/ },
   { url: 'https://arxiv.org/pdf/1706.03762', expect: /^Vaswani_.*_2017_/ },
+  // Image-only PDF (no text): title/author come from the /Info dictionary at the end of the file.
+  { url: 'https://afelma.org/wp-content/uploads/2019/09/interempresas-nov_2018.pdf', expect: /^adolfo_sin-magia-norma-energetica/ },
 ];
 for (const c of cases) {
   const { ctx } = load({ firefox: false });
   const name = await ctx.generateFilename(await ctx.orchestrateMetadata({ url: c.url, referrer: c.referrer || '', mime: 'application/pdf', filename: 'x.pdf' }));
   console.log(c.expect.test(name) ? 'ok ' : 'FAIL', ' resolve:', c.url, '→', name);
+}
+
+// 2b. Unidentifiable PDF keeps its original name instead of Author_Untitled_sf_Journal.
+{
+  const { ctx } = load({ firefox: false });
+  const name = await ctx.generateFilename({ _originalName: ctx.originalPdfName({ filename: '', url: 'https://x.org/docs/PROJECT%20MOCKINGBIRD%5B1%5D.pdf' }) });
+  assert.equal(name, 'PROJECT MOCKINGBIRD[1].pdf');
+  console.log('ok  original name:', name);
 }
 
 // 3. Firefox flow: PDF response gets a renamed Content-Disposition (kept inline); HTML untouched.

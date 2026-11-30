@@ -537,6 +537,21 @@ const PdfExtractor = {
     } catch (e) { console.warn("[PDF Download]", e.message); return null; }
   },
 
+  // The /Info dictionary (Title, Author) usually sits in the trailer at the end of the file.
+  downloadTail: async (url, bytes = 65536) => {
+    try {
+      const res = await fetch(url, { headers: { 'Range': `bytes=-${bytes}` }, signal: AbortSignal.timeout(12000) });
+      return res.status === 206 ? res.arrayBuffer() : null;
+    } catch (e) { console.warn("[PDF Tail]", e.message); return null; }
+  },
+
+  // PDF strings are latin1 bytes holding PDFDocEncoding, UTF-16BE (BOM FE FF) or, from some tools, UTF-8.
+  decodeString: (bin) => {
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0) & 255);
+    if (bytes[0] === 0xFE && bytes[1] === 0xFF) return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (_) { return bin; }
+  },
+
   // Parse /Title /Author /CreationDate from PDF dictionary
   parseMetaDict: (buffer) => {
     try {
@@ -553,12 +568,13 @@ const PdfExtractor = {
           if (m) {
             let val = m[1];
             // Hex decode
-            if (/^[0-9A-Fa-f]+$/.test(val)) {
-              try {
-                val = val.match(/.{2}/g).map(h => String.fromCharCode(parseInt(h,16))).join('');
-              } catch(_) {}
+            if (p === patterns[1]) {
+              val = val.match(/.{2}/g).map(h => String.fromCharCode(parseInt(h,16))).join('');
+            } else {
+              val = val.replace(/\\([0-7]{1,3})/g, (_, o) => String.fromCharCode(parseInt(o, 8) & 255))
+                       .replace(/\\(.)/g, '$1');
             }
-            return val.replace(/\\[0-9]{3}/g, ' ').replace(/\\./g, '').trim();
+            return PdfExtractor.decodeString(val).replace(/[\x00-\x1F]/g, ' ').trim() || null;
           }
         }
         return null;
@@ -575,9 +591,42 @@ const PdfExtractor = {
   },
 
   // Extract readable text from PDF content streams (BT...ET blocks)
-  extractText: (buffer) => {
+  // Most PDFs keep page text in FlateDecode streams; inflate them (tolerates the truncated Range download).
+  inflateStreams: async (raw) => {
+    if (typeof DecompressionStream === 'undefined') return '';
+    let out = '', pos = 0, n = 0;
+    while (n < 60 && out.length < 400000) {
+      const s = raw.indexOf('stream', pos);
+      if (s < 0) break;
+      pos = s + 6;
+      if (raw.startsWith('end', s - 3)) continue;
+      const dict = raw.substring(Math.max(0, s - 600), s);
+      const dictStart = dict.lastIndexOf(' obj');
+      const d = dictStart >= 0 ? dict.substring(dictStart) : dict;
+      if (!d.includes('/FlateDecode') || /\/Subtype\s*\/Image/.test(d)) continue;
+      const start = raw[pos] === '\r' ? pos + 2 : pos + 1;
+      let end = raw.indexOf('endstream', start);
+      if (end < 0) end = raw.length;
+      const bytes = Uint8Array.from(raw.substring(start, end), c => c.charCodeAt(0));
+      n++;
+      try {
+        const ds = new DecompressionStream('deflate');
+        const w = ds.writable.getWriter();
+        w.write(bytes).catch(() => {}); w.close().catch(() => {});
+        const r = ds.readable.getReader(), dec = new TextDecoder('latin1');
+        try { for (;;) { const { done, value } = await r.read(); if (done) break; out += dec.decode(value, { stream: true }); } }
+        catch (_) {} // truncated/corrupt stream: keep what was inflated
+        out += '\n';
+      } catch (_) {}
+      pos = end;
+    }
+    return out;
+  },
+
+  extractText: async (buffer) => {
     try {
-      const raw = new TextDecoder('latin1').decode(new Uint8Array(buffer));
+      const plain = new TextDecoder('latin1').decode(new Uint8Array(buffer));
+      const raw = plain + '\n' + await PdfExtractor.inflateStreams(plain);
       let text = '';
 
       // Extract from BT (Begin Text) ... ET (End Text) blocks
@@ -1043,8 +1092,12 @@ async function orchestrateMetadata(downloadItem) {
     const buf = await PdfExtractor.download(downloadItem.url);
 
     if (buf) {
-      // 4a. PDF internal metadata dictionary
-      const dictMeta = PdfExtractor.parseMetaDict(buf);
+      // 4a. PDF internal metadata dictionary (head first, then the trailer at the end of the file)
+      let dictMeta = PdfExtractor.parseMetaDict(buf);
+      if (!dictMeta?.title && buf.byteLength >= 80000) {
+        const tail = await PdfExtractor.downloadTail(downloadItem.url);
+        if (tail) dictMeta = PdfExtractor.parseMetaDict(tail) || dictMeta;
+      }
       if (dictMeta) {
         console.log("[Stage4a] PDF dict:", dictMeta);
         if (!meta.title  && dictMeta.title)  meta.title  = dictMeta.title;
@@ -1068,7 +1121,7 @@ async function orchestrateMetadata(downloadItem) {
       }
 
       // 4c. Extract readable text from PDF content streams
-      const pdfText = PdfExtractor.extractText(buf);
+      const pdfText = await PdfExtractor.extractText(buf);
       if (pdfText) {
         console.log("[Stage4c] Text sample:", pdfText.substring(0,80));
 
@@ -1143,7 +1196,19 @@ async function orchestrateMetadata(downloadItem) {
     }
   }
 
+  // Nothing identified the document (scans, image-only PDFs): keep its original name.
+  if (!meta.title && (!meta.author || meta.author === "Unknown")) {
+    meta._originalName = originalPdfName(downloadItem);
+  }
   return finalize(meta, config);
+}
+
+function originalPdfName(item) {
+  let base = (item.filename || '').split(/[\\/]/).pop();
+  if (!base || /^download/i.test(base)) {
+    try { base = decodeURIComponent(new URL(item.url).pathname.split('/').pop()); } catch (_) { base = ''; }
+  }
+  return base.replace(/\.pdf$/i, '').replace(/[\/\\:*?"<>|]/g, '').trim() || null;
 }
 
 // Merge source into target; if authoritative=true, overwrite existing
@@ -1170,6 +1235,7 @@ function finalize(meta, config) {
 
 async function generateFilename(metadata) {
   const config = await getConfig();
+  if (metadata._originalName) return metadata._originalName.substring(0, config.maxFilenameLength) + '.pdf';
   const values = { author: metadata.author, title: metadata.shortTitle, year: metadata.year, journal: metadata.journal };
   let name = config.format.replace(/author|title|year|journal/g, k => values[k]);
 
