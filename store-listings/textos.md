@@ -104,4 +104,4 @@ Author: Dr. Elimelec Muñoz Nuñez, PhD in Environmental Sciences.
 | `promo-pequena-440x280.png` | 440×280 | Chrome y Edge (mosaico promocional pequeño) |
 | `promo-marquee-1400x560.png` | 1400×560 | Opcional: Chrome (marquee) y Edge (mosaico grande) |
 
-Las capturas están en español. Para la ficha en inglés se pueden usar las mismas o pedir versiones en inglés.
+Las capturas y mosaicos de `imagenes/` están en español; las versiones en inglés (mismos nombres) están en `imagenes/en/`. El logo y el ícono son los mismos para los dos idiomas. La captura 4 muestra la ventanita de la extensión, que solo existe en español.
