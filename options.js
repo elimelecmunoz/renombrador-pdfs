@@ -15,10 +15,10 @@ const DEFAULT_CONFIG = {
 };
 
 const SAMPLE = {
-  author: "Talukder",
-  shortTitle: "Developing-composite-indicators-sustainability",
-  year: "2020",
-  journal: "Resources"
+  author: "Munoz-Nunez",
+  shortTitle: "stochastic-frontier-model-evaluation-sustainability",
+  year: "2025",
+  journal: "Urban-Science"
 };
 
 // DOM refs

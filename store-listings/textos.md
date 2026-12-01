@@ -21,9 +21,9 @@ Chrome Web Store usa la `description` del manifest (máx. 132 caracteres). AMO p
 ```
 Organiza tu bibliografía sin renombrar archivos a mano.
 
-Al descargar un artículo, muchas revistas y repositorios le ponen un nombre genérico como "1706.03762.pdf", "download.pdf" o "1-s2.0-S0959652623012345-main.pdf". Esta extensión identifica el artículo y guarda el PDF con un nombre claro:
+Al descargar un artículo, muchas revistas y repositorios le ponen un nombre genérico como "mdpi_a08052025.pdf", "download.pdf" o "1-s2.0-S0959652623012345-main.pdf". Esta extensión identifica el artículo y guarda el PDF con un nombre claro:
 
-1706.03762.pdf  →  Vaswani_attention-all-you-need_2017_neural-information-processing-systems.pdf
+mdpi_a08052025.pdf  →  2025-Munoz-Nunez_stochastic-frontier-model-evaluation-sustainability_2025_Urban-Science_01122026.pdf
 
 CÓMO FUNCIONA
 Sigue estos pasos en orden y se detiene en cuanto identifica el artículo:
@@ -34,7 +34,7 @@ Sigue estos pasos en orden y se detiene en cuanto identifica el artículo:
 • Si nada lo identifica, conserva el nombre original.
 
 FORMATO A TU GUSTO
-Combina author, title, year, journal y date (fecha en que guardaste el PDF, DDMMAAAA). Ejemplo: author_title_year_journal_date. Vista previa mientras escribes y número de palabras del título ajustable.
+Combina author, title, year, journal y date (fecha en que guardaste el PDF, DDMMAAAA). Ejemplo: year-author_title_year_journal_date (el del ejemplo de arriba). Vista previa mientras escribes y número de palabras del título ajustable.
 
 PRIVACIDAD
 Sin cuentas, sin servidores propios, sin analítica ni rastreo. La IA viene apagada. Política de privacidad: https://elimelecmunoz.github.io/renombrador-pdfs/privacidad.html
@@ -53,9 +53,9 @@ Autor: Dr. Elimelec Muñoz Nuñez, PhD en Ciencias Ambientales.
 ```
 Organize your reference library without renaming files by hand.
 
-When you download an article, many journals and repositories give it a generic name such as "1706.03762.pdf", "download.pdf" or "1-s2.0-S0959652623012345-main.pdf". This extension identifies the article and saves the PDF with a clear name:
+When you download an article, many journals and repositories give it a generic name such as "mdpi_a08052025.pdf", "download.pdf" or "1-s2.0-S0959652623012345-main.pdf". This extension identifies the article and saves the PDF with a clear name:
 
-1706.03762.pdf  →  Vaswani_attention-all-you-need_2017_neural-information-processing-systems.pdf
+mdpi_a08052025.pdf  →  2025-Munoz-Nunez_stochastic-frontier-model-evaluation-sustainability_2025_Urban-Science_01122026.pdf
 
 HOW IT WORKS
 It tries these steps in order and stops as soon as it identifies the article:
@@ -66,7 +66,7 @@ It tries these steps in order and stops as soon as it identifies the article:
 • If nothing identifies it, it keeps the original name.
 
 YOUR FORMAT
-Combine author, title, year, journal and date (the day you saved the PDF, DDMMYYYY). Example: author_title_year_journal_date. Live preview and adjustable number of title words.
+Combine author, title, year, journal and date (the day you saved the PDF, DDMMYYYY). Example: year-author_title_year_journal_date (the one in the example above). Live preview and adjustable number of title words.
 
 PRIVACY
 No accounts, no developer servers, no analytics or tracking. AI is off by default. Privacy policy: https://elimelecmunoz.github.io/renombrador-pdfs/privacidad.html

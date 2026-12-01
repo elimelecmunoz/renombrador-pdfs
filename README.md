@@ -11,10 +11,11 @@ El formato predeterminado de renombrado es:
 PrimerAutor_TítuloRecortado_Año_Editorial.pdf
 ```
 
-Por ejemplo, un artículo con título "Developing composite indicators for agricultural sustainability assessment" de Talukder y Hipel publicado en Resources en 2020, se renombrará como:
+Por ejemplo, un artículo de Muñoz Nuñez publicado en *Urban Science* en 2025, que MDPI entrega como `mdpi_a08052025.pdf`, se renombrará como:
 ```
-Talukder_Developing-composite-indicators_2020_Resources.pdf
+Munoz-Nunez_stochastic-frontier-model-evaluation-sustainability_2025_Urban-Science.pdf
 ```
+Con el patrón `year-author_title_year_journal_date` queda `2025-Munoz-Nunez_stochastic-frontier-model-evaluation-sustainability_2025_Urban-Science_01122026.pdf`.
 
 ## Características
 
