@@ -91,3 +91,13 @@ for (const c of cases) {
   assert.equal(U.cleanForFilename('PLOS ONE'), 'PLOS-ONE');
   console.log('ok  names:', j);
 }
+
+// 4. `date` keyword: save date as DDMMYYYY.
+{
+  const { ctx } = load({ firefox: false });
+  assert.equal(ctx.saveDate(new Date(2026, 11, 1)), '01122026');
+  await new Promise(r => ctx.chrome.storage.sync.set({ pdfRenamerConfig: { format: 'author_title_date' } }, r));
+  const name = await ctx.generateFilename({ author: 'Smith', shortTitle: 'x', year: '2020', journal: 'J' });
+  assert.match(name, /^Smith_x_\d{8}\.pdf$/);
+  console.log('ok  date keyword:', name);
+}

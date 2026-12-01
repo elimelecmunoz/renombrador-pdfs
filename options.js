@@ -116,7 +116,8 @@ function updatePreview() {
     .replace('author',  SAMPLE.author)
     .replace('title',   sampleWords)
     .replace('year',    SAMPLE.year)
-    .replace('journal', SAMPLE.journal);
+    .replace('journal', SAMPLE.journal)
+    .replace('date',    (d => String(d.getDate()).padStart(2, '0') + String(d.getMonth() + 1).padStart(2, '0') + d.getFullYear())(new Date()));
   if (!name.toLowerCase().endsWith('.pdf')) name += '.pdf';
   els.previewOut.textContent = name;
   els.titleWordsVal.textContent = words;

@@ -57,6 +57,7 @@ Puedes personalizar el comportamiento de la extensión accediendo a sus opciones
    - `title`: Versión abreviada del título
    - `year`: Año de publicación
    - `journal`: Nombre de la revista o editorial
+   - `date`: Fecha en que se guardó el PDF, DDMMAAAA (ej. `01122026`)
 
 ## Compatibilidad
 

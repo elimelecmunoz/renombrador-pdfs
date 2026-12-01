@@ -1234,11 +1234,16 @@ function finalize(meta, config) {
   return meta;
 }
 
+// Day the PDF was saved, DDMMYYYY (e.g. 01122026), so readers can find files by when they read them.
+function saveDate(d = new Date()) {
+  return String(d.getDate()).padStart(2, '0') + String(d.getMonth() + 1).padStart(2, '0') + d.getFullYear();
+}
+
 async function generateFilename(metadata) {
   const config = await getConfig();
   if (metadata._originalName) return metadata._originalName.substring(0, config.maxFilenameLength) + '.pdf';
-  const values = { author: metadata.author, title: metadata.shortTitle, year: metadata.year, journal: metadata.journal };
-  let name = config.format.replace(/author|title|year|journal/g, k => values[k]);
+  const values = { author: metadata.author, title: metadata.shortTitle, year: metadata.year, journal: metadata.journal, date: saveDate() };
+  let name = config.format.replace(/author|title|year|journal|date/g, k => values[k]);
 
   name = name.replace(/-+/g,'-').replace(/_+/g,'_');
   if (name.length > config.maxFilenameLength) name = name.substring(0, config.maxFilenameLength);
