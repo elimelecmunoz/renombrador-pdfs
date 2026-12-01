@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de privacidad · Renombrador de PDFs Académicos</title>
+<meta name="description" content="Política de privacidad de la extensión Renombrador de PDFs Académicos para Chrome, Edge y Firefox. Privacy policy in English below.">
+<style>
+  :root {
+    --bg: #fbfbf9; --fg: #1e2430; --muted: #5a6272; --line: #dfe2e8; --accent: #1f5fae; --code: #eef1f5;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14171c; --fg: #e4e7ec; --muted: #9aa3b2; --line: #2c323c; --accent: #8db8ff; --code: #1f242c; color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.65 var(--sans); }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 80px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 8px; }
+  h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 8px; text-wrap: balance; }
+  h2 { font-size: 1.2rem; margin: 36px 0 8px; }
+  h3 { font-size: 1rem; margin: 22px 0 4px; }
+  p, li { max-width: 68ch; }
+  ul { padding-left: 1.2em; }
+  li { margin: 4px 0; }
+  .meta { color: var(--muted); font-size: .95rem; margin: 0; }
+  .lang { display: flex; gap: 16px; margin-top: 12px; font-size: .95rem; }
+  a { color: var(--accent); }
+  code { font: .9em var(--mono); background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  .table { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  section + section { border-top: 2px solid var(--line); margin-top: 56px; padding-top: 8px; }
+  .contact { font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Renombrador de PDFs Académicos</h1>
+    <p class="meta">Extensión para Chrome, Microsoft Edge y Firefox · versión 5.2</p>
+    <nav class="lang" aria-label="Idioma / Language">
+      <a href="#es">Español</a><a href="#en">English</a>
+    </nav>
+  </header>
+
+  <!-- ===================== ESPAÑOL ===================== -->
+  <section id="es" lang="es">
+    <h2>Política de privacidad</h2>
+    <p class="meta">Última actualización: 1 de diciembre de 2026</p>
+
+    <p>El Renombrador de PDFs Académicos (“la extensión”) renombra automáticamente los PDFs que descargas o abres, usando el autor, título, año y revista del documento. Esta política explica qué datos maneja y por qué. Aplica igual en Chrome, Microsoft Edge y Firefox.</p>
+
+    <h3>En resumen</h3>
+    <ul>
+      <li>El desarrollador <strong>no tiene servidores</strong> y <strong>no recibe, guarda ni ve</strong> ningún dato tuyo.</li>
+      <li>No hay analítica, rastreo, publicidad, cuentas ni cookies propias.</li>
+      <li>No vendemos ni transferimos datos para ningún fin ajeno a renombrar tus PDFs.</li>
+      <li>Para identificar un artículo, la extensión consulta bases de datos bibliográficas públicas. La IA es opcional y solo funciona con tu propia clave.</li>
+    </ul>
+
+    <h3>Qué lee la extensión (en tu navegador)</h3>
+    <ul>
+      <li>Metadatos de la página donde está el PDF: etiquetas <code>citation_*</code>, JSON-LD, Dublin Core y el DOI de la URL.</li>
+      <li>El propio PDF: lo vuelve a pedir al mismo sitio para leer sus metadatos internos, su DOI y el texto de las primeras páginas.</li>
+      <li>La dirección (URL) del PDF y de la página desde la que se descargó.</li>
+    </ul>
+
+    <h3>Qué envía y a quién</h3>
+    <div class="table">
+    <table>
+      <thead><tr><th>Servicio</th><th>Qué se envía</th><th>Cuándo</th></tr></thead>
+      <tbody>
+        <tr><td>CrossRef, Semantic Scholar, OpenAlex, PubMed (NCBI), doi.org</td><td>DOI, título o identificador del artículo (arXiv, PMC, PubMed). Ningún dato personal.</td><td>Para buscar los datos del artículo.</td></tr>
+        <tr><td>Groq o Anthropic (opcional)</td><td>Fragmentos de texto del PDF y su URL. En PDFs escaneados, imágenes de las dos primeras páginas.</td><td>Solo si activas la IA en Opciones y pones <strong>tu propia</strong> clave de API.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>A CrossRef y OpenAlex se les envía el correo de contacto del desarrollador (no el tuyo), como piden sus normas de uso. Cada servicio tiene su propia política de privacidad. Si usas la IA, aplican las de <a href="https://groq.com/privacy-policy/">Groq</a> o <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>.</p>
+
+    <h3>Qué guarda</h3>
+    <ul>
+      <li><strong>Tu configuración</strong> (formato del nombre, opciones y, si la pones, tu clave de API) en el almacenamiento de la extensión de tu navegador. Si tienes la sincronización activada, tu navegador la sincroniza con tu propia cuenta de Google, Microsoft o Firefox. El desarrollador no tiene acceso.</li>
+      <li><strong>Un caché temporal</strong> de metadatos por pestaña, que se borra al cerrar el navegador.</li>
+    </ul>
+
+    <h3>Permisos y para qué se usan</h3>
+    <ul>
+      <li><code>downloads</code>: detectar las descargas de PDFs y ponerles el nombre nuevo.</li>
+      <li>Acceso a todos los sitios y script de contenido: leer los metadatos de cualquier revista o repositorio académico, porque no se sabe de antemano en qué sitio está el artículo.</li>
+      <li><code>tabs</code>, <code>activeTab</code>, <code>scripting</code>: saber desde qué página se descargó el PDF y leer sus metadatos.</li>
+      <li><code>storage</code>: guardar tu configuración.</li>
+      <li><code>notifications</code>: avisarte con qué nombre se guardó el PDF.</li>
+      <li><code>webRequest</code>, <code>webRequestBlocking</code> (solo Firefox): cambiar el nombre en la respuesta del servidor, porque Firefox no tiene la función de Chrome para sugerir nombres de descarga.</li>
+    </ul>
+
+    <h3>Uso limitado</h3>
+    <p>El uso y la transferencia de la información que recibe la extensión cumplen la <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq">Política de datos de usuario de Chrome Web Store</a>, incluidos los requisitos de Uso limitado. Los datos se usan solo para renombrar tus PDFs. No se venden, no se usan para publicidad, no se usan para evaluar crédito o solvencia y no los lee ninguna persona.</p>
+
+    <h3>Cómo borrar tus datos</h3>
+    <p>Desinstala la extensión o borra tu configuración desde sus Opciones. Como el desarrollador no guarda nada en servidores, no hay más datos que borrar.</p>
+
+    <h3>Menores de edad</h3>
+    <p>La extensión no está dirigida a menores de 13 años y no recoge datos personales.</p>
+
+    <h3>Cambios a esta política</h3>
+    <p>Si la política cambia, la nueva versión se publicará en esta misma dirección con su fecha de actualización.</p>
+
+    <h3>Contacto</h3>
+    <p>Elimelec Muñoz · <span class="contact" data-email>correo: elimelec (arroba) thermalsustain (punto) org</span><br>
+    Código fuente: <a href="https://github.com/elimelecmunoz/renombrador-pdfs">github.com/elimelecmunoz/renombrador-pdfs</a></p>
+  </section>
+
+  <!-- ===================== ENGLISH ===================== -->
+  <section id="en" lang="en">
+    <h2>Privacy policy</h2>
+    <p class="meta">Last updated: December 1, 2026</p>
+
+    <p>Academic PDF Renamer (“the extension”) automatically renames the PDFs you download or open, using the document’s author, title, year and journal. This policy explains what data it handles and why. It applies equally to Chrome, Microsoft Edge and Firefox.</p>
+
+    <h3>Summary</h3>
+    <ul>
+      <li>The developer <strong>runs no servers</strong> and <strong>does not receive, store or see</strong> any of your data.</li>
+      <li>No analytics, tracking, advertising, accounts or first-party cookies.</li>
+      <li>We do not sell your data or transfer it for any purpose other than renaming your PDFs.</li>
+      <li>To identify an article, the extension queries public bibliographic databases. AI is optional and only works with your own key.</li>
+    </ul>
+
+    <h3>What the extension reads (in your browser)</h3>
+    <ul>
+      <li>Metadata on the page that hosts the PDF: <code>citation_*</code> tags, JSON-LD, Dublin Core and the DOI in the URL.</li>
+      <li>The PDF itself: it requests the file again from the same site to read its internal metadata, its DOI and the text of the first pages.</li>
+      <li>The address (URL) of the PDF and of the page it was downloaded from.</li>
+    </ul>
+
+    <h3>What it sends, and to whom</h3>
+    <div class="table">
+    <table>
+      <thead><tr><th>Service</th><th>What is sent</th><th>When</th></tr></thead>
+      <tbody>
+        <tr><td>CrossRef, Semantic Scholar, OpenAlex, PubMed (NCBI), doi.org</td><td>The article’s DOI, title or identifier (arXiv, PMC, PubMed). No personal data.</td><td>To look up the article’s details.</td></tr>
+        <tr><td>Groq or Anthropic (optional)</td><td>Text excerpts from the PDF and its URL. For scanned PDFs, images of the first two pages.</td><td>Only if you turn on AI in Options and enter <strong>your own</strong> API key.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>CrossRef and OpenAlex receive the developer’s contact email (not yours), as their usage rules request. Each service has its own privacy policy. If you use AI, the policies of <a href="https://groq.com/privacy-policy/">Groq</a> or <a href="https://www.anthropic.com/legal/privacy">Anthropic</a> apply.</p>
+
+    <h3>What it stores</h3>
+    <ul>
+      <li><strong>Your settings</strong> (filename format, options and, if you enter one, your API key) in your browser’s extension storage. If you have sync turned on, your browser syncs them with your own Google, Microsoft or Firefox account. The developer has no access to them.</li>
+      <li><strong>A temporary cache</strong> of metadata per tab, cleared when you close the browser.</li>
+    </ul>
+
+    <h3>Permissions and what they are for</h3>
+    <ul>
+      <li><code>downloads</code>: detect PDF downloads and give them the new name.</li>
+      <li>Access to all sites and a content script: read metadata from any journal or academic repository, since the article could be on any site.</li>
+      <li><code>tabs</code>, <code>activeTab</code>, <code>scripting</code>: know which page the PDF came from and read its metadata.</li>
+      <li><code>storage</code>: save your settings.</li>
+      <li><code>notifications</code>: tell you the name the PDF was saved with.</li>
+      <li><code>webRequest</code>, <code>webRequestBlocking</code> (Firefox only): set the new name in the server’s response, because Firefox lacks Chrome’s API for suggesting download names.</li>
+    </ul>
+
+    <h3>Limited Use</h3>
+    <p>The use and transfer of information received by the extension adhere to the <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq">Chrome Web Store User Data Policy</a>, including the Limited Use requirements. Data is used only to rename your PDFs. It is not sold, not used for advertising, not used to determine creditworthiness or for lending, and not read by any person.</p>
+
+    <h3>Deleting your data</h3>
+    <p>Uninstall the extension or clear your settings in its Options. Since the developer stores nothing on servers, there is nothing else to delete.</p>
+
+    <h3>Children</h3>
+    <p>The extension is not directed at children under 13 and does not collect personal data.</p>
+
+    <h3>Changes to this policy</h3>
+    <p>If this policy changes, the new version will be published at this same address with its update date.</p>
+
+    <h3>Contact</h3>
+    <p>Elimelec Muñoz · <span class="contact" data-email>email: elimelec (at) thermalsustain (dot) org</span><br>
+    Source code: <a href="https://github.com/elimelecmunoz/renombrador-pdfs">github.com/elimelecmunoz/renombrador-pdfs</a></p>
+  </section>
+</main>
+<script>
+  // The address never appears whole in the HTML, so email harvesters that read the source find nothing.
+  (function () {
+    var a = ['gro.niatsuslamreht', 'celemile'].join('@').split('').reverse().join('');
+    document.querySelectorAll('[data-email]').forEach(function (el) {
+      var link = document.createElement('a');
+      link.href = 'mai' + 'lto:' + a;
+      link.textContent = a;
+      el.textContent = '';
+      el.appendChild(link);
+    });
+  })();
+</script>
+</body>
+</html>
