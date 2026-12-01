@@ -1,5 +1,5 @@
 // ==========================================
-// OPTIONS PAGE LOGIC v3.7
+// OPTIONS PAGE LOGIC
 // ==========================================
 
 const DEFAULT_CONFIG = {
@@ -180,3 +180,6 @@ document.addEventListener('DOMContentLoaded', () => {
   setLang(saved);
   loadConfig();
 });
+
+// Version shown in the header comes from the manifest, so it never goes stale.
+document.querySelectorAll('.ext-version').forEach(el => { el.textContent = chrome.runtime.getManifest().version; });

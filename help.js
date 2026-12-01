@@ -1,5 +1,5 @@
 // ==========================================
-// HELP PAGE LOGIC v3.7
+// HELP PAGE LOGIC
 // External JS — required by MV3 CSP (no inline scripts allowed)
 // ==========================================
 
