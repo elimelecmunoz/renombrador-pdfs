@@ -2,6 +2,15 @@
 // CONFIGURATION
 // ==========================================
 
+// pdf.js renders scanned PDFs for the vision model. Chrome's service worker loads it here;
+// Firefox lists it in background.scripts before this file.
+if (typeof importScripts === 'function' && typeof pdfjsLib === 'undefined') {
+  importScripts('lib/pdf.min.js', 'lib/pdf.worker.min.js');
+}
+
+// Groq retired llama-3.3-70b-versatile for free/dev keys on 2026-08-16; this one also reads images.
+const GROQ_MODEL = 'qwen/qwen3.8-27b';
+
 const DEFAULT_CONFIG = {
   enabled: true,
   format: "author_title_year_journal",
@@ -461,7 +470,8 @@ ${text.substring(0, 3500)}
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
         body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
+          model: GROQ_MODEL,
+          reasoning_effort: 'none',
           max_tokens: 300,
           temperature: 0,
           response_format: { type: 'json_object' },
@@ -472,7 +482,7 @@ ${text.substring(0, 3500)}
         }),
         signal: AbortSignal.timeout(12000)
       });
-      if (!res.ok) { console.warn("[Groq] HTTP", res.status); return null; }
+      if (!res.ok) { console.warn("[Groq] HTTP", res.status, await res.text()); return null; }
       const d = await res.json();
       const parsed = JSON.parse(d.choices?.[0]?.message?.content || '{}');
       return { source:"groq-ai", confidence:0.82,
@@ -507,6 +517,35 @@ ${text.substring(0, 3500)}
     } catch (e) { console.warn("[Claude]", e.message); return null; }
   },
 
+  // Scanned PDFs: same JSON fields, read from images of the first pages.
+  withGroqVision: async (images, apiKey, url) => {
+    try {
+      console.log("[Groq vision] Reading scanned page...");
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+        body: JSON.stringify({
+          model: GROQ_MODEL,
+          reasoning_effort: 'none',
+          max_tokens: 300,
+          temperature: 0,
+          response_format: { type: 'json_object' },
+          messages: [{ role: 'user', content: [
+            { type: 'text', text: AIExtractor.prompt('(scanned pages: read the images, in page order)', url) },
+            ...images.map(u => ({ type: 'image_url', image_url: { url: u } }))
+          ] }]
+        }),
+        signal: AbortSignal.timeout(25000)
+      });
+      if (!res.ok) { console.warn("[Groq vision] HTTP", res.status, await res.text()); return null; }
+      const content = (await res.json()).choices?.[0]?.message?.content || '';
+      const parsed = JSON.parse(content.match(/\{[\s\S]*\}/)?.[0] || '{}');
+      return { source:"groq-vision", confidence:0.75,
+        title:parsed.title||null, author:parsed.author||null,
+        year:parsed.year?.toString().match(/\d{4}/)?.[0]||null, journal:parsed.journal||null };
+    } catch (e) { console.warn("[Groq vision]", e.message); return null; }
+  },
+
   extract: async (text, config, url) => {
     if (!config.aiEnabled || !text || text.length < 50) return null;
     if (config.aiProvider === 'groq' && config.groqApiKey)
@@ -522,6 +561,43 @@ ${text.substring(0, 3500)}
 // ==========================================
 
 const PdfExtractor = {
+  // Rendering needs the whole file; skip huge ones so the rename never stalls.
+  downloadFull: async (url, maxBytes = 40e6) => {
+    try {
+      const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+      if (!res.ok || Number(res.headers.get('content-length')) > maxBytes) return null;
+      const buf = await res.arrayBuffer();
+      return buf.byteLength <= maxBytes ? buf : null;
+    } catch (e) { console.warn("[PDF Full]", e.message); return null; }
+  },
+
+  // First pages as JPEG data URLs (scans often open with a cover page). OffscreenCanvas because Chrome's service worker has no DOM.
+  renderPages: async (buffer, maxPages = 2) => {
+    if (typeof pdfjsLib === 'undefined' || typeof OffscreenCanvas === 'undefined') return null;
+    const canvasFactory = {
+      create: (w, h) => { const canvas = new OffscreenCanvas(w, h); return { canvas, context: canvas.getContext('2d') }; },
+      reset: (cc, w, h) => { cc.canvas.width = w; cc.canvas.height = h; },
+      destroy: (cc) => { cc.canvas.width = cc.canvas.height = 0; cc.canvas = cc.context = null; },
+    };
+    // isEvalSupported:false closes CVE-2024-4367 in this pdf.js version.
+    const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false,
+      disableFontFace: true, useSystemFonts: false, canvasFactory, verbosity: 0 }).promise;
+    try {
+      const images = [];
+      for (let n = 1; n <= Math.min(maxPages, doc.numPages); n++) {
+        const page = await doc.getPage(n);
+        const base = page.getViewport({ scale: 1 });
+        const viewport = page.getViewport({ scale: Math.min(3, 1600 / Math.max(base.width, base.height)) });
+        const { canvas, context } = canvasFactory.create(Math.ceil(viewport.width), Math.ceil(viewport.height));
+        context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: context, viewport }).promise;
+        const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.85 });
+        images.push(await new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fail; r.readAsDataURL(blob); }));
+      }
+      return images;
+    } finally { doc.destroy(); }
+  },
+
   download: async (url, bytes = 80000) => {  // 80KB = ~2 pages of most PDFs
     try {
       const res = await fetch(url, {
@@ -1197,7 +1273,18 @@ async function orchestrateMetadata(downloadItem) {
     }
   }
 
-  // Nothing identified the document (scans, image-only PDFs): keep its original name.
+  // 4e. Still no title (scans, image-only PDFs): let the Groq vision model read the first pages.
+  if (!meta.title && !skipPDF && config.aiEnabled && config.aiProvider === 'groq' && config.groqApiKey) {
+    try {
+      const full = await PdfExtractor.downloadFull(downloadItem.url);
+      const images = full && await PdfExtractor.renderPages(full);
+      console.log("[Stage4e] Page images:", images ? images.map(i => Math.round(i.length / 1024) + " KB").join(", ") : "none");
+      const visionMeta = images?.length && await AIExtractor.withGroqVision(images, config.groqApiKey, downloadItem.url);
+      if (visionMeta) { console.log("[Stage4e] Vision result:", visionMeta); mergeMeta(meta, visionMeta, false); }
+    } catch (e) { console.warn("[Stage4e]", e.message); }
+  }
+
+  // Nothing identified the document: keep its original name.
   if (!meta.title) {
     meta._originalName = originalPdfName(downloadItem);
   }
@@ -1234,11 +1321,16 @@ function finalize(meta, config) {
   return meta;
 }
 
+// Day the PDF was saved, DDMMYYYY (e.g. 01122026), so readers can find files by when they read them.
+function saveDate(d = new Date()) {
+  return String(d.getDate()).padStart(2, '0') + String(d.getMonth() + 1).padStart(2, '0') + d.getFullYear();
+}
+
 async function generateFilename(metadata) {
   const config = await getConfig();
   if (metadata._originalName) return metadata._originalName.substring(0, config.maxFilenameLength) + '.pdf';
-  const values = { author: metadata.author, title: metadata.shortTitle, year: metadata.year, journal: metadata.journal };
-  let name = config.format.replace(/author|title|year|journal/g, k => values[k]);
+  const values = { author: metadata.author, title: metadata.shortTitle, year: metadata.year, journal: metadata.journal, date: saveDate() };
+  let name = config.format.replace(/author|title|year|journal|date/g, k => values[k]);
 
   name = name.replace(/-+/g,'-').replace(/_+/g,'_');
   if (name.length > config.maxFilenameLength) name = name.substring(0, config.maxFilenameLength);
@@ -1272,7 +1364,7 @@ if (chrome.downloads.onDeterminingFilename) {
     let suggested = false;
     const safeSuggest = (opts) => { if (!suggested) { suggested = true; suggest(opts); } };
     // Cap the wait so a slow API never blocks the download for long.
-    setTimeout(() => safeSuggest({ filename: downloadItem.filename }), 15000);
+    setTimeout(() => safeSuggest({ filename: downloadItem.filename }), 45000); // room for scans read by the vision model
     computeNewName(downloadItem)
       .then(newName => {
         if (!newName) return safeSuggest({ filename: downloadItem.filename });
@@ -1301,7 +1393,7 @@ if (chrome.downloads.onDeterminingFilename) {
     let newName = null;
     try {
       // Cap the wait so a slow API never holds the PDF for long.
-      newName = await Promise.race([computeNewName(item), new Promise(r => setTimeout(() => r(null), 10000))]);
+      newName = await Promise.race([computeNewName(item), new Promise(r => setTimeout(() => r(null), 45000))]);
     } catch (e) { console.error("[Main] Fatal error:", e); }
     if (!newName) return {};
 

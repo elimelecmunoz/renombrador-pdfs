@@ -91,3 +91,29 @@ for (const c of cases) {
   assert.equal(U.cleanForFilename('PLOS ONE'), 'PLOS-ONE');
   console.log('ok  names:', j);
 }
+
+// 4. `date` keyword: save date as DDMMYYYY.
+{
+  const { ctx } = load({ firefox: false });
+  assert.equal(ctx.saveDate(new Date(2026, 11, 1)), '01122026');
+  await new Promise(r => ctx.chrome.storage.sync.set({ pdfRenamerConfig: { format: 'author_title_date' } }, r));
+  const name = await ctx.generateFilename({ author: 'Smith', shortTitle: 'x', year: '2020', journal: 'J' });
+  assert.match(name, /^Smith_x_\d{8}\.pdf$/);
+  console.log('ok  date keyword:', name);
+}
+
+// 5. Groq vision request (scanned PDFs): images go as image_url parts; the JSON answer is parsed.
+{
+  const env = makeChrome({ firefox: false });
+  let sent;
+  const fakeFetch = async (u, o) => { sent = JSON.parse(o.body);
+    return new Response(JSON.stringify({ choices: [{ message: { content: '{"title":"Project Mockingbird","author":"Helms","year":"c. 1963","journal":null}' } }] })); };
+  const ctx = vm.createContext({ chrome: env.chrome, console: { log() {}, warn: console.warn, error: console.error },
+    fetch: fakeFetch, AbortSignal, TextDecoder, Uint8Array, URL, setTimeout, clearTimeout, Promise, Response });
+  vm.runInContext(fs.readFileSync(new URL('../background.js', import.meta.url), 'utf8'), ctx);
+  const m = await vm.runInContext('AIExtractor', ctx).withGroqVision(['data:image/jpeg;base64,AAA', 'data:image/jpeg;base64,BBB'], 'k', 'https://x.org/a.pdf');
+  assert.equal(sent.model, 'qwen/qwen3.8-27b');
+  assert.equal(sent.messages[0].content.filter(p => p.type === 'image_url').length, 2);
+  assert.deepEqual([m.title, m.author, m.year], ['Project Mockingbird', 'Helms', '1963']);
+  console.log('ok  groq vision request:', m.title, m.author, m.year);
+}
