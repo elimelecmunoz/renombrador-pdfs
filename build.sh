@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 V=$(node -p "require('./manifest.json').version")
-FILES=(background.js contentScript.js options.html options.js popup.html popup.js help.html help.js icons)
+FILES=(background.js lib contentScript.js options.html options.js popup.html popup.js help.html help.js icons)
 rm -rf dist/tmp && mkdir -p dist
 
 for B in firefox chrome edge; do
