@@ -6,7 +6,7 @@ abstract: "Extensión de navegador que renombra automáticamente los PDFs descar
 version: "3.7"
 license: MIT
 authors:
-  - family-names: "Muñoz Núñez"
+  - family-names: "Muñoz Nuñez"
     given-names: "Elimelec"
     email: "elimelecmunoz@gmail.com"
 repository-code: "https://github.com/elimelecmunoz/renombrador-pdfs"

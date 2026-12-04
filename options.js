@@ -1,5 +1,5 @@
 // ==========================================
-// OPTIONS PAGE LOGIC v3.7
+// OPTIONS PAGE LOGIC
 // ==========================================
 
 const DEFAULT_CONFIG = {
@@ -15,10 +15,10 @@ const DEFAULT_CONFIG = {
 };
 
 const SAMPLE = {
-  author: "Talukder",
-  shortTitle: "Developing-composite-indicators-sustainability",
-  year: "2020",
-  journal: "Resources"
+  author: "Munoz-Nunez",
+  shortTitle: "stochastic-frontier-model-evaluation-sustainability",
+  year: "2025",
+  journal: "Urban-Science"
 };
 
 // DOM refs
@@ -180,3 +180,6 @@ document.addEventListener('DOMContentLoaded', () => {
   setLang(saved);
   loadConfig();
 });
+
+// Version shown in the header comes from the manifest, so it never goes stale.
+document.querySelectorAll('.ext-version').forEach(el => { el.textContent = chrome.runtime.getManifest().version; });

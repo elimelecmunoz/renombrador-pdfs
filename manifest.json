@@ -1,19 +1,19 @@
 {
   "manifest_version": 3,
   "name": "Renombrador de PDFs Académicos",
-  "version": "5.2",
-  "description": "Renombra automáticamente PDFs usando metadatos de la página, CrossRef, Semantic Scholar, OpenAlex y (opcionalmente) IA.",
+  "version": "5.2.1",
+  "description": "Renombra tus PDFs académicos al descargarlos con autor, título, año y revista. Sin cuentas, sin rastreo, gratis.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "author": "Elimelec Munoz",
+  "author": "Dr. Elimelec Muñoz Nuñez, PhD in Environmental Sciences",
   "homepage_url": "https://github.com/elimelecmunoz/renombrador-pdfs",
   "browser_specific_settings": {
     "gecko": {
       "id": "pdf-renamer@elimelecmunoz.com",
-      "strict_min_version": "128.0",
+      "strict_min_version": "140.0",
       "data_collection_permissions": {
         "required": [
           "websiteContent",
@@ -24,7 +24,6 @@
   },
   "permissions": [
     "downloads",
-    "activeTab",
     "tabs",
     "storage",
     "notifications",
@@ -55,16 +54,6 @@
     "page": "options.html",
     "open_in_tab": true
   },
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "icons/*"
-      ],
-      "matches": [
-        "<all_urls>"
-      ]
-    }
-  ],
   "host_permissions": [
     "<all_urls>"
   ],
